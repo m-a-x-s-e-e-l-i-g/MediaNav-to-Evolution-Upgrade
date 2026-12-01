@@ -57,6 +57,7 @@ This update is intended for these Renault / Dacia models when equipped with the 
 | Captur I | 2013–2014 |
 | Master III | 2012–2014 |
 | Dacia Logan MCV (France) | 2014 — owner-reported success; see [#71](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/71) |
+| Renault Sandero (base) | 2015 — owner-reported success; see [discussion #21](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/discussions/21#discussioncomment-20034829) |
 | Sandero Stepway (Brazil) | 2015 — owner-reported success; see [#65](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/65) |
 
 This update is built for the **first-generation MediaNav**: the original unit that came with **4.x software**, such as **4.0.3, 4.0.5, 4.0.6 or 4.1.0**. The minimum starting version in this family is **4.0.3**.
@@ -68,6 +69,8 @@ You can upgrade directly to **7.0.6.MAX33**; installing 7.0.5.MD first is not re
 **MAX33 owner report:** a **2015 Renault Sandero Stepway (Brazil)** owner reports everything working after starting on **4.0.3**, installing the base version, then the first repository release, and finally **MAX33**. **Bluetooth album art works with a Samsung S21 and YouTube Music.** See [issue #65](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/65) for the original feedback. This confirms the reported setup and upgrade route; other units and routes still need testing.
 
 **MAX33 owner report:** a **2014 Dacia Logan MCV (France)** owner reports a successful direct upgrade from **4.0.6 to 7.0.6.MAX33** on the original MediaNav using a **4 GB FAT32 USB stick**. The radio code was requested once; the **new UI, Bluetooth music and clock** are reported working. See [issue #71](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/71) for the original feedback. This confirms the reported setup and upgrade route; other units and routes still need testing.
+
+**MAX33 owner report:** a **2015 Renault Sandero (base)** owner upgraded the original **2013 MediaNav from 4.0.3 to 7.0.6.MAX33** using a **1 GB FAT32 USB stick**. The unit requested the radio code after the update. The owner reported working radio, Bluetooth audio and calls, and music playback from a USB drive larger than 4 GB. Bluetooth connected more reliably after the update. [Original report by franciscokarriere](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/discussions/21#discussioncomment-20034829).
 
 The [historical compatibility reports list vehicles and versions tested with the original upgrade](docs/compatibility.md#original-conversion-reports). Those reports do not yet confirm MAXmade compatibility.
 
