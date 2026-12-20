@@ -2,7 +2,9 @@
 
 ## Download
 
-- [7.0.6.MAX42](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX42) — current main release; startup settings, USB playback and resume, Android artwork and Driving Eco². 329 offline checks passed; MAX42 in-car validation is pending.
+- [7.0.6.MAX43](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX43) — current main release. Fixes the stock interface on units with an M0 or missing profile. [Confirmed on a 2015 Dacia Logan MCV](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/81#issuecomment-7892240553).
+
+- [7.0.6.MAX42](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX42) — previous release with startup settings, USB playback and resume, Android artwork and Driving Eco². 329 offline checks passed; MAX42 in-car validation is pending.
 
 - [7.0.6.MAX33](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX33) — previous; resumable application installation and explicit repair. **Hardware validation is unconfirmed.** Owner authorized normal publication on 22 October 2026; 185 offline checks and full package verification passed.
 
@@ -14,7 +16,7 @@
 - [7.0.6.MAX15](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX15) — previous; owner installed and confirmed Bluetooth album art works.
 - [7.0.6.MAX10](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX10) — historical release; its original artwork failure record is retained.
 - [7.0.6.MAX04](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/tag/7.0.6.MAX04)
-- Download **`upgrade.lgu`** for installation. MAX42 also retains the original tester ZIP containing the identical LGU, test plan and checksums.
+- Download **`upgrade.lgu`** for installation. MAX43 also retains the corrected tester ZIP containing the identical LGU, test plan and checksums.
 - The [main guide](../README.md) explains compatibility, preparation and installation.
 - MAX30 installation/general operation and MAX15 working artwork are reported by the owner on the [documented test device](test-device.md). MAX33 retains the contributor-reported MAX32 iPhone fix; MAX33 hardware testing, DBoot quick reboot, intermittent cover loss, recovery faults, broader compatibility and rollback remain open. See [MAX33 limits](../releases/7.0.6.MAX33/README.md#scope-and-limits). Historical feedback is preserved.
 
@@ -41,6 +43,8 @@
 
 ## Release records
 
+- [MAX43 notes and in-car results](../releases/7.0.6.MAX43/README.md)
+- [MAX43 verification](../releases/7.0.6.MAX43/VERIFICATION.json) · [File comparison with MAX42](../releases/7.0.6.MAX43/member-plan.json)
 - [MAX42 notes, credits and hardware status](../releases/7.0.6.MAX42/README.md)
 - [MAX42 comparison with MAX33](../releases/7.0.6.MAX42/public-baseline-comparison.json)
 - [MAX42 verification](../releases/7.0.6.MAX42/VERIFICATION.json)
