@@ -1,115 +1,71 @@
-# MediaNav MAXmade — 7.0.6.MAX43
+# MediaNav MAXmade
 
-Upgrade the **first-generation Renault / Dacia MediaNav** from 4.x to Evolution software, with the MAXmade improvements included in **one USB update**.
+Upgrade a **first-generation Renault or Dacia MediaNav** to Evolution software with one USB update. MAXmade adds a redesigned interface, Bluetooth and USB playback improvements, and access to Windows CE.
+
+[Check compatibility](#compatibility) · [Download upgrade.lgu](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest/download/upgrade.lgu) · [Latest release notes and checksums](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest) · [Installation](#before-you-start)
 
 | Home | Media |
 | --- | --- |
-| ![MAX04 home screen](assets/ui/max04/home-after.jpg) | ![MAX04 media player](assets/ui/max04/media-after.jpg) |
+| ![MAXmade home screen](assets/ui/max04/home-after.jpg) | ![MAXmade media player](assets/ui/max04/media-after.jpg) |
 
-Full before/after comparisons are in the [MAX04 design notes](releases/7.0.6.MAX04/README.md).
+## What changes
 
-[Download upgrade.lgu](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/download/7.0.6.MAX43/upgrade.lgu) · [Release notes and checksum](releases/7.0.6.MAX43/README.md) · [Developer guide](docs/development.md)
-
-**MAX43 fixes the stock blue header and orange tiles on affected first-generation units.** Choose Light or Dark in **Settings → Display**. The Home moon turns off the screen and keeps your theme.
-
-**MAX43 includes MAX42’s configurable startup restoration, more reliable USB playback and resume, improved Android cover art, and a Driving Eco² correction.** Under **Settings → System → page 2**, choose Last source or Main menu and set the USB wait to 6, 12, 18 or 30 seconds.
-
-Special thanks to [@gotta91](https://github.com/gotta91) for extensive in-car testing, logs and feature suggestions, and to [@darknessguto-wq](https://github.com/darknessguto-wq) and [@mulhollandmartin-arch](https://github.com/mulhollandmartin-arch) for their MAX35 validation.
-
-**Hardware validation.** All 403 offline checks passed. [@TerpC confirmed the fix](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/81#issuecomment-7892240553) on a 2015 Dacia Logan MCV after upgrading from MAX33. Both themes persisted across full restarts, and Bluetooth media worked. See [MAX43 scope and limits](releases/7.0.6.MAX43/README.md#scope-and-limits).
-
-It retains MAX32's iPhone artwork fix from [emstoica](https://github.com/emstoica),
-who reported Spotify/Apple Music covers working with the shipped Blue.exe.
-Maintainer iPhone testing and intermittent missing covers after skips remain open.
-
-## Why upgrade from 4.1.0 to 7.0.6.MAX43?
-
-Compared with 4.1.0, the original upgrade to Evolution software brought these improvements on Max's unit:
-
-- **Smoother Bluetooth music:** less stuttering, quicker phone connection and less waiting when changing songs.
-- **Better touch response:** the screen reacts more quickly to taps.
-- **Remembered volume:** the unit keeps your volume level when you turn off the car.
-- **The Evolution interface:** newer software on your existing MediaNav.
-
-MAXmade builds on that upgrade and adds:
-
-- **DBoot 2.0 access included:** open the underlying Windows CE desktop to browse and copy files, make backups and use CE tools. This major benefit of the original conversion is retained in MAXmade. See [how to open Windows CE with DBoot](#access-windows-ce-with-dboot).
-- **Less Bluetooth audio delay:** reduces the lag between playback on your phone and sound from the speakers.
-- **Eight saved phones instead of five:** remember more phones without deleting an old one first. The list has two pages; you still connect one phone at a time.
-- **The navigation fix included:** the fix for the **“File corruption detected”** error is part of this update. You do not need to install a second update for it.
-- **Bluetooth album art sync:** supported phone covers display in the large USB-style player, alongside title and artist information. Includes MAX32's final-packet fix; contributor-reported Spotify/Apple Music success and pending maintainer testing are recorded separately.
-- **Saved USB debugging:** enable Debugging in System Settings to collect separate USB log sessions across restarts, with navigation action/RAM measurements and fewer repetitive records.
-- **Navigation without the recurring warning:** open Navigation or Map directly, without having to press Agree every time.
-- **Redesigned UI throughout:** Navigation, Home, Settings, Radio, Media, Phone and the volume popup share updated styling. Both dark and light system themes are redesigned; the light theme keeps its light background.
-- **Media fixes:** improved USB track changes, resume, repeat/shuffle, tags, artwork and playlists.
-- **Startup preferences:** choose the previous source screen or Home and configure the USB wait.
-- **System fixes:** Bluetooth startup audio retry, touch-release and startup/error handling.
-- **Resumable application installation:** saved copy/verification progress, explicit Repair / resume update after an ambiguous settings checkpoint, and a separate Windows CE recovery action. Physical validation remains unconfirmed.
-- **English updater/DBoot:** clearer update errors and verified file copies.
+- **Display.** Choose Light or Dark in **Settings → Display**. Tap the moon on Home to turn off the screen without changing your theme.
+- **Startup.** In **Settings → System → page 2**, choose Last source or Main menu and set how long the unit waits for USB storage.
+- **Bluetooth.** Save up to eight phones, connect one at a time and see album art from supported devices. Bluetooth playback has less audio delay.
+- **USB music.** Resume your last track and playback position. The player also improves track changes, shuffle, repeat, playlists, tags and artwork.
+- **Navigation.** Open Navigation or Map without the recurring warning. The update includes the fix for the “File corruption detected” error.
+- **Backups and diagnostics.** [Open Windows CE with DBoot](#access-windows-ce-with-dboot) to back up files. Enable Debugging in System Settings to save logs to USB.
+- **Installation and recovery.** The English-language updater verifies copied files and can resume interrupted application installation. Recovery depends on where the update stopped.
 
 ## Compatibility
 
-This update is intended for these Renault / Dacia models when equipped with the **first-generation MediaNav** described below:
+**Check your unit before downloading.** Open **Settings → System → System version** and compare it with the [supported starting versions](docs/compatibility.md#maxmade-scope). This update is for first-generation MediaNav hardware, including units already converted to Evolution software. You can install MAXmade directly on a supported original unit.
+
+**Factory MediaNav Evolution and later hardware are unsupported.** Model and year alone cannot identify your unit.
 
 | Model | Model years |
 | --- | --- |
-| Clio IV | 2012–2015 |
-| Captur I | 2013–2014 |
-| Master III | 2012–2014 |
-| Dacia Logan MCV (France) | 2014 — owner-reported success; see [#71](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/71) |
-| Dacia Logan MCV | 2015 — [MAX33 to MAX43, interface and Bluetooth media confirmed](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/81#issuecomment-7892240553) |
-| Renault Sandero (base) | 2015 — owner-reported success; see [discussion #21](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/discussions/21#discussioncomment-20034829) |
-| Sandero Stepway (Brazil) | 2015 — owner-reported success; see [#65](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/65) |
+| Renault Clio IV | 2012–2015 |
+| Renault Captur I | 2013–2014 |
+| Renault Master III | 2012–2014 |
+| Dacia Logan MCV | 2014–2015 |
+| Renault Sandero (base) | 2015 |
+| Renault Sandero Stepway (Brazil) | 2015 |
 
-This update is built for the **first-generation MediaNav**: the original unit that came with **4.x software**, such as **4.0.3, 4.0.5, 4.0.6 or 4.1.0**. The minimum starting version in this family is **4.0.3**.
-
-You can upgrade directly to **7.0.6.MAX43**; installing 7.0.5.MD first is not required. First-generation units already converted to 7.0.5.MD are also within this guide's scope. The reported MAX43 upgrade went from 4.0.3 to MAX33 and then MAX43. A direct upgrade from 4.x to MAX43 still needs in-car confirmation.
-
-**Factory MediaNav Evolution units and later hardware generations are not supported by this package.** The Evolution software installed by this upgrade does not change your unit's hardware generation.
-
-**MAX33 owner report:** a **2015 Renault Sandero Stepway (Brazil)** owner reports everything working after starting on **4.0.3**, installing the base version, then the first repository release, and finally **MAX33**. **Bluetooth album art works with a Samsung S21 and YouTube Music.** See [issue #65](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/65) for the original feedback. This confirms the reported setup and upgrade route; other units and routes still need testing.
-
-**MAX33 owner report:** a **2014 Dacia Logan MCV (France)** owner reports a successful direct upgrade from **4.0.6 to 7.0.6.MAX33** on the original MediaNav using a **4 GB FAT32 USB stick**. The radio code was requested once; the **new UI, Bluetooth music and clock** are reported working. See [issue #71](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/71) for the original feedback. This confirms the reported setup and upgrade route; other units and routes still need testing.
-
-**MAX33 owner report:** a **2015 Renault Sandero (base)** owner upgraded the original **2013 MediaNav from 4.0.3 to 7.0.6.MAX33** using a **1 GB FAT32 USB stick**. The unit requested the radio code after the update. The owner reported working radio, Bluetooth audio and calls, and music playback from a USB drive larger than 4 GB. Bluetooth connected more reliably after the update. [Original report by franciscokarriere](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/discussions/21#discussioncomment-20034829).
-
-The [historical compatibility reports list vehicles and versions tested with the original upgrade](docs/compatibility.md#original-conversion-reports). Those reports do not yet confirm MAXmade compatibility.
-
-## ⚠️ Check the [open issues](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues) before you upgrade!
-
-Just to warn you that this update is not always succesful and can introduce some unresolved issues.
+See the [owner reports](docs/compatibility.md#maxmade-owner-reports) for tested vehicles and upgrade paths. The [original conversion reports](docs/compatibility.md#original-conversion-reports) cover earlier software.
 
 ## Requirements
 
-- First-generation MediaNav running **4.x software (minimum 4.0.3)**, or the same hardware already converted to **7.0.5.MD**.
-- [Radio (Unlock) Code](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/blob/main/Radio_Code.md)
-- USB Drive (min. 64MB, max. 4GB, FAT32 formatted)
+- A compatible first-generation MediaNav.
+- Your [radio unlock code](Radio_Code.md).
+- A USB stick from 64 MB to 4 GB, formatted as FAT32.
 
 ## Before you start
 
-1. Record your current **Settings > System > System version** and keep your [radio unlock code](Radio_Code.md).
-2. Back up your unit if possible.
-3. Write down your vehicle settings and radio presets; the update can replace them.
-4. Use a USB stick of **64 MB to 4 GB, formatted FAT32**. Formatting erases the stick, so copy anything you need off it first.
-5. Download [upgrade.lgu](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/download/7.0.6.MAX43/upgrade.lgu) from the release assets. Copy **only that upgrade.lgu** directly onto the USB stick, not inside a folder. Keep the filename `upgrade.lgu` and safely eject the stick from your PC.
+**Review the [open issues](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues) and [latest release notes](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest) first.** This update replaces system software and applications. A failed update can leave the unit unusable. Recovery and rollback are unverified.
 
-This updates the system software as well as the apps. The owner previously installed MAX30 from MAX26; maintainer MAX43 car validation is pending. Returning to an older version, failure recovery and compatibility with other units remain unverified. Known maintenance/formatting/wait gaps are documented in the [historical MAX33 release notes](releases/7.0.6.MAX33/README.md#scope-and-limits); this is not a guarantee against lockout.
+1. Record the installed version under **Settings → System → System version** and keep your [radio unlock code](Radio_Code.md) handy.
+2. Back up your unit if possible. Write down your vehicle settings and radio presets because the update can replace them.
+3. Prepare the FAT32 USB stick. Formatting erases the stick, so copy anything you need off it first.
+4. Download [upgrade.lgu](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest/download/upgrade.lgu). Note the version and compare the file’s SHA-256 with the checksum for `upgrade.lgu` on the [release page](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest).
+5. Copy only `upgrade.lgu` to the root of the stick, keeping the filename unchanged. Safely eject the stick.
 
-## Install 7.0.6.MAX43
+## Install MAXmade
 
 1. Start the engine and wait for the normal MediaNav interface.
-2. Insert the prepared USB stick. The offered update should identify the new version as **7.0.6.MAX43**. If there is no dialog or a different version appears, check the troubleshooting section before proceeding.
-3. Accept the update by pressing **Update**.
-4. Keep the engine running and leave the USB connected until the update has finished. The first 100% screen can be followed by a restart and further application installation/verification. Do not remove USB at the first 100%; wait for the normal MediaNav interface and confirm the system version. Several restarts and temporary Arabic text are possible during the full update.
+2. Insert the USB stick. Check that the offered version matches the release you downloaded. If the prompt is missing or the version differs, [check the download and USB stick](#no-update-dialog) before proceeding.
+3. Press **Update**.
+4. **Keep the engine running and the USB stick connected through every restart.** The first 100% screen can be followed by application installation and verification. Temporary Arabic text may appear.
 5. Enter your radio code if prompted.
-6. Once normal operation returns, remove the USB stick. Open **Settings > System > System version** and confirm **7.0.6.MAX43**.
+6. When the normal interface returns, open **Settings → System → System version**. Confirm that it matches the downloaded release before removing the USB stick.
 
 ## Access Windows CE with DBoot
 
-**Windows CE** is the desktop underneath the normal MediaNav interface. **DBoot 2.0**, included in this update, lets you open it to copy files and make backups. Use it after installation is complete and the update USB has been removed.
+**Windows CE** is the desktop underneath the normal MediaNav interface. **DBoot** lets you open it to copy files and make backups. Use it after installation is complete and the update USB has been removed.
 
 1. Start from a **full boot** and watch the Renault/Dacia logo. Waking from standby can skip this screen.
-2. When **DBOOT 2.0 - 2017** appears, swipe horizontally across **more than half the screen's width** in one continuous movement. Either direction works.
+2. When the **DBOOT** message appears, swipe horizontally across **more than half the screen's width** in one continuous movement. Either direction works.
 3. Press **OK** in the Windows CE prompt; **Annuler** cancels it.
 4. Wait for the restart into the Windows CE desktop.
 
@@ -158,15 +114,15 @@ These meanings come from firmware analysis; behavior on every supported unit has
 
 ### No update dialog
 
-Confirm the stick is FAT32, recognized by the unit and contains `upgrade.lgu` directly at its root. Check for an accidental extra extension such as `upgrade.lgu.lgu`. The version should be **7.0.6.MAX43**, which sorts above existing **7.0.5.MD** versions. If the installed version is equal or newer, the normal updater may not offer it. Report the current version if the correct package still does not appear.
+Check that the unit recognizes the FAT32 stick and that `upgrade.lgu` is at its root. Look for an accidental double extension such as `upgrade.lgu.lgu`. The updater may skip a release if the installed version is equal or newer. If the problem persists, report both the installed version and the release you downloaded.
 
 ### Returning to an older version
 
 Returning from MAXmade to an older version has not been tested. The updater may refuse an older version number, and copying back the apps alone does not undo the full system update. The [compatibility notes](docs/compatibility.md#older-downgrade-instructions) explain the historical procedure and its limits.
 
-## Technical details
+## Release details
 
-For the download checksum, what is included and how the update was checked, see the [package notes](releases/7.0.6.MAX43/README.md) and [SHA256SUMS.txt](releases/7.0.6.MAX43/SHA256SUMS.txt).
+See the [latest release](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest) for changes and download checksums. The [release archive](docs/releases.md#release-records) contains verification reports, known limitations and earlier builds.
 
 ## Development
 
@@ -180,6 +136,8 @@ For the download checksum, what is included and how the update was checked, see 
 
 ## Credits
 
-MAXmade builds on the original **7.0.5.MD / FavreMod** conversion, DBoot and the included navigation corruption fix. Original contributors retain credit. Special thanks to [KwidTechsolutions](https://www.youtube.com/@KwidTechsolutions1).
+MAXmade builds on the original **FavreMod** conversion, DBoot and the included navigation corruption fix. Original contributors retain credit. Special thanks to [KwidTechsolutions](https://www.youtube.com/@KwidTechsolutions1).
 
-[Provenance and credits](docs/provenance.md) records the original sources and tool versions. The old standalone packages remain in Git history; the current complete LGU is distributed through Releases.
+Thanks to [emstoica](https://github.com/emstoica) for the iPhone artwork fix and to [gotta91](https://github.com/gotta91), [darknessguto-wq](https://github.com/darknessguto-wq), [mulhollandmartin-arch](https://github.com/mulhollandmartin-arch) and [TerpC](https://github.com/TerpC) for in-car testing and feedback.
+
+[Provenance and credits](docs/provenance.md) records the original sources and tool versions. The old standalone packages remain in Git history. GitHub Releases hosts the complete update.

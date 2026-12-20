@@ -7,6 +7,15 @@
 - Factory MediaNav Evolution and later hardware are unsupported by this full package.
 - Old conversion reports do not establish MAXmade installation/runtime compatibility.
 
+## MAXmade owner reports
+
+These reports cover individual vehicles and upgrade paths. Check the [release notes](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/releases/latest) for the current package.
+
+- **2015 Dacia Logan MCV** — 4.0.3 → MAX33 → MAX43. [TerpC confirmed](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/81#issuecomment-7892240553) that the redesigned Home screen loads normally, the moon turns off the display, both themes survive a full restart and Bluetooth media works. This route did not test a direct upgrade from 4.x to MAX43.
+- **2015 Renault Sandero Stepway (Brazil)** — 4.0.3 → base conversion → first repository release → MAX33. [The owner reported](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/65) working Bluetooth artwork with a Samsung S21 and YouTube Music.
+- **2014 Dacia Logan MCV (France)** — 4.0.6 → MAX33 using a 4 GB FAT32 stick. [The owner reported](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/71) one radio code prompt and confirmed the new interface, Bluetooth music and clock.
+- **2015 Renault Sandero (base)** — original 2013 unit, 4.0.3 → MAX33 using a 1 GB FAT32 stick. [The owner reported](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/discussions/21#discussioncomment-20034829) a radio code prompt, working radio, Bluetooth audio and calls, more reliable Bluetooth connections and playback from a USB drive larger than 4 GB.
+
 ## Original conversion reports
 
 These reports came from the former 7.0.5.MD guide:
