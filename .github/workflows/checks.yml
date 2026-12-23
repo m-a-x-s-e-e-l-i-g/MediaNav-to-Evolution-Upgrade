@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/check_repository.py
+      - run: python tools/test_snurkplayer.py
       - run: python -m unittest discover -s tools -p test_release_payload.py
       - run: python tools/release_payload.py --prepare-input .inputs/max04-baseline
       - run: python tools/release_payload.py --baseline .inputs/max04-baseline --out build/max04-reproduced
