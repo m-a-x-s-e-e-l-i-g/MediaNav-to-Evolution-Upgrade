@@ -110,11 +110,16 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
         q=m.reg(5)
         pcm.extend(m.read(m.get(q),m.get(q+4)))
         m.put(q+16,3)
+    close_taps=iter([(400,200),(744,440)])
     def peek():
         if graph is not None and graph.get('touch') and graph.get('running'):
             m.put(m.reg(4)+4,0x201);return 1
         if stop and len(images)==2:
-            m.put(m.reg(4)+4,0x201);return 1
+            # The first alpha exits on touch. Newer builds reveal the
+            # controls and then receive a second tap on the close button.
+            x,y=next(close_taps)
+            m.put(m.reg(4),struct.pack('<8I',7,0x201,0,x|(y<<16),m.tick,0,0,0))
+            return 1
         return 0
     def create():
         if graph is not None:
