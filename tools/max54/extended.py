@@ -9,6 +9,8 @@ rows=[]
 groups={'extended':('01','02','05','06','07','08'),'display':('03','04'),'hd':('09',)}
 group=sys.argv[2] if len(sys.argv)>2 else 'extended'
 selected=groups[group]
+if group=='extended' and any(item['file']=='10 Tracks.mkv' for item in video['samples']):
+    selected+=('10',)
 with zipfile.ZipFile(stage/'MAX54-USB-video-tests.zip') as archive:
     for item in video['samples']:
         name=item['file']

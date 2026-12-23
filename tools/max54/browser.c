@@ -63,13 +63,17 @@ static U same(List *a,List *b){
     return 0;
 }
 static U accept(W *path,U bytes){
-    if(bytes<256 || bytes>0x7fffffffu)return 0;
+    if(bytes<256)return 0;
+#ifndef SNURK_MKV
+    if(bytes>0x7fffffffu)return 0;
+#endif
     U file=openFile(path,0x80000000u,1,0,3,0x80,0);
     if(file==~0u)return 0;
     U n=0,want=bytes<PREFIX?bytes:PREFIX;
     Video meta;
     U ok=readFile(file,videoState.prefix,want,&n,0);
     closeFile(file);
+    if(mkvPath(path))return ok && n==want && le32(videoState.prefix)==0xa3df451a;
     return ok && n==want && (mp4Path(path)?mp4Signature(videoState.prefix,n):
                              inspect(videoState.prefix,n,bytes,&meta));
 }
@@ -87,8 +91,13 @@ U populate(U owner,List *src){
     struct {U attr,time[6],high,low,oid;W name[264];} data;
     U start=tick(),scanned=0;
     List *dst=0;
-    for(U pass=0;pass<2 && scanned<256 && tick()-start<=300;pass++){
-        copyBytes(path+len,pass?L"*.mp4":L"*.avi",12);
+#ifdef SNURK_MKV
+    const U passes=3;
+#else
+    const U passes=2;
+#endif
+    for(U pass=0;pass<passes && scanned<256 && tick()-start<=300;pass++){
+        copyBytes(path+len,pass==2?L"*.mkv":pass?L"*.mp4":L"*.avi",12);
         U find=first(path,&data);
         if(find==~0u)continue;
         if(!s->copy)s->copy=alloc(sizeof(List));
@@ -100,9 +109,9 @@ U populate(U owner,List *src){
         }
         do{
             if(++scanned>256 || tick()-start>300)break;
-            if(data.attr&0x16 || data.high)continue;
+            if(data.attr&0x16 || data.high>=256 || (data.high && !pass))continue;
             path[len]=0;
-            if(!add(path,data.name) || !accept(path,data.low))continue;
+            if(!add(path,data.name) || !accept(path,data.high?~0u:data.low))continue;
             W *out=dst->names[dst->count++];
             U i=0;
             while(data.name[i]){out[i]=data.name[i];i++;}

@@ -85,6 +85,9 @@ def link(name,script,OUT,bundled=False):
     flags='-Xclang -target-feature -Xclang +noabicalls -target mipsel-freestanding -march=mips2 -mabi=32 -msoft-float -mno-abicalls -fno-pic -G0 -ffreestanding -fno-builtin -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -fomit-frame-pointer -fshort-wchar -Os -Wall -Wextra -Werror -Wno-unused-function -ffunction-sections'.split()
     extra=[]
     if name=='browser' and bundled:flags.append('-DBUNDLED_MP4')
+    lock=OUT/'snurkplayer/snurkplayer.lock.json'
+    if lock.exists() and 'mkv' in json.loads(lock.read_bytes())['extensions']:
+        flags.append('-DSNURK_MKV')
     subprocess.run([zig,'cc',*flags,'-c',D/(name+'.c'),'-o',name+'.o'],cwd=OUT,check=True)
     (OUT/(name+'.ld')).write_text(script+' /DISCARD/ : { *(.MIPS.*) *(.reginfo) *(.pdr) *(.comment) *(.note*) *(.eh_frame*) *(.got*) } }')
     subprocess.run(['wsl','-d','Ubuntu','--','mipsel-linux-gnu-ld','--emit-relocs','-T',name+'.ld','-o',name+'.elf',name+'.o',*extra],cwd=OUT,check=True)

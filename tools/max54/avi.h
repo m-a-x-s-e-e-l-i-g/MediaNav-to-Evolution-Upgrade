@@ -94,7 +94,7 @@ static U header(const B *p,U n,Video *v){
 }
 #define PREFIX 16384
 U inspect(const B *p,U n,U total,Video *v){
-    if(n<12 || total<n || total>0x7fffffffu || le32(p)!=ID('R','I','F','F') ||
+    if(n<12 || total<n || le32(p)!=ID('R','I','F','F') ||
        le32(p+8)!=ID('A','V','I',' ') || le32(p+4)!=total-8)return 0;
     U seen=0;
     v->hz=v->channels=v->audio=v->bits=0;
@@ -122,6 +122,17 @@ static U mp4Path(const W *path){
     return i<260 && i>=5 && path[i-4]=='.' && (path[i-3]|32)=='m' &&
            (path[i-2]|32)=='p' && path[i-1]=='4';
 }
+static U mkvPath(const W *path){
+#ifndef SNURK_MKV
+    (void)path;
+    return 0;
+#else
+    U i=0;
+    while(i<260 && path[i])i++;
+    return i<260 && i>=5 && path[i-4]=='.' && (path[i-3]|32)=='m' &&
+           (path[i-2]|32)=='k' && (path[i-1]|32)=='v';
+#endif
+}
 static U mp4Signature(const B *p,U n){
     if(n<16 || le32(p+4)!=ID('f','t','y','p') || le16(p))return 0;
     U length=p[2]*256u+p[3];
@@ -142,7 +153,7 @@ static U validPath(const W *path,U folder){
         W c=path[i];
         if(!c){
             if(folder)return i==start;
-            return i>=start+5 && (mp4Path(path) || (path[i-4]=='.' && (path[i-3]|32)=='a' &&
+            return i>=start+5 && (mp4Path(path) || mkvPath(path) || (path[i-4]=='.' && (path[i-3]|32)=='a' &&
                    (path[i-2]|32)=='v' && (path[i-1]|32)=='i'));
         }
         if(c=='\\'){

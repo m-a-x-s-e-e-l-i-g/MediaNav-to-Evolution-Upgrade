@@ -115,7 +115,10 @@ def build(out):
         raise ValueError('SnurkPlayer package differs from the release lock')
     assert prior[system+'AppMain.exe']['sha256']=='35661c2122bb9bdd5066fd70fce88833601a10b78293e910b5b20646200113f5'
     raw=(bench/'max54/AppMain.exe').read_bytes()
-    assert browser['sha']==sha(raw)=='a1424113ceff28965b983d7aee49cc7eb0eb50708e6acf15d5de649dad55da1c'
+    expected_browser=('162078ec37d262f185df50ec2e24500733326ca47c7dbe7014a3c75c08f49c4a'
+                      if 'mkv' in checked['extensions'] else
+                      '8bdcde834c7db2346a461a843147afaeca822a5ab72af67b65c43d0c2626ecb6')
+    assert browser['sha']==sha(raw)==expected_browser
     publish(system+'AppMain.exe',raw)
     # Keep the existing installation path so the upgrade also replaces MAX53's player.
     publish(system+'MaxVideo.exe',payload['SnurkPlayer.exe'])

@@ -22,6 +22,9 @@ class VM:
         meta=json.loads((out/('browser.json' if name=='AppMain.exe' else 'player.json')).read_text())
         assert sha(raw)==meta['sha']
         p=pefile.PE(data=relocated(raw,delta) if delta else raw,fast_load=True)
+        if name=='SnurkPlayer.exe':
+            p.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT']])
+            self.import_count=sum(len(d.imports) for d in p.DIRECTORY_ENTRY_IMPORT)
         self.u=u=Uc(UC_ARCH_MIPS,UC_MODE_MIPS32)
         u.mem_map(65536+delta,p.OPTIONAL_HEADER.SizeOfImage)
         u.mem_write(65536+delta,p.get_memory_mapped_image())
@@ -127,6 +130,7 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
         assert m.read(m.reg(4),16)==bytes.fromhex('a8bd7a322b07d3119d7b0000f81ef32e')
         m.put(m.get(m.reg(29)+16),fac)
     def opened():
+        if m.text(m.reg(4))==m.text(PATH)[:-3]+'srt':return 0xffffffff
         assert m.text(m.reg(4))==m.text(PATH)
         return 6
     m.heap=G+0x200000
@@ -179,11 +183,12 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
            22:lambda:0,24:lambda:5,25:lambda:0,26:lambda:0,27:create,28:lambda:0,
            29:copy_bytes,30:copy_bytes,31:fill,32:allocate}
     if bundled:
-        hooks.update({33:release,34:reallocate,35:unexpected,36:lambda:0,42:position})
+        hooks.update({33:release,34:reallocate,35:unexpected,36:lambda:0,42:position,46:lambda:0,50:lambda:1,51:lambda:0x80,58:lambda:0})
         hooks[37]=timecode
         for i in range(38,42):hooks[i]=unexpected
     iat=json.loads((out/'player.json').read_text())['symbols']['imports']+delta
-    for i,fn in hooks.items():m.hook(iat+i*4,fn)
+    for i,fn in hooks.items():
+        if i<m.import_count:m.hook(iat+i*4,fn)
     try:result=m.run(m.entry,long_clip=long_clip)
     except Exception:
         print('PC',hex(m.u.reg_read(UC_MIPS_REG_PC)),'RA',hex(m.reg(31)),'position',m.pos,'images',len(images),'PCM',len(pcm))
@@ -243,11 +248,11 @@ def browser(files,delta,second='H\u00e9llo.AVI',out=OUT):
         if m.i>=len(files):return 0
         name,data=files[m.i]
         base=m.reg(5)
-        m.put(base,bytes(560));m.put(base+32,len(data));m.put(base+40,wide(name))
+        m.put(base,bytes(560));m.put(base+28,len(data)>>32);m.put(base+32,len(data)&0xffffffff);m.put(base+40,wide(name))
         return 1
     def first():
         pattern=m.text(m.reg(4))
-        assert pattern in ('MD\\Music\\*.avi','MD\\Music\\*.mp4')
+        assert pattern in ('MD\\Music\\*.avi','MD\\Music\\*.mp4','MD\\Music\\*.mkv')
         m.ext=pattern[-4:]
         m.i=-1
         return 9 if find() else 0xffffffff

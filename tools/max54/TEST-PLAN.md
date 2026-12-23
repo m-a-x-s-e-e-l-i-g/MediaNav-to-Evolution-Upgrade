@@ -12,7 +12,7 @@ This build launches SnurkPlayer from **Media → USB → Files**. Its exact vers
 
 ## Test video on a separate stick
 
-Extract **MAX54-USB-video-tests.zip** to the root of a second FAT32 stick. Leave all ten files together under `Video`. The MP3 makes the folder discoverable by the original music browser. Let USB indexing finish, pause any music, then open **Media → USB → Files → Video**. Check all pages of the list. Native music rows appear first.
+Extract **MAX54-USB-video-tests.zip** to the root of a second FAT32 stick. Leave all files together under `Video`. The MP3 makes the folder discoverable by the original music browser. Let USB indexing finish, pause any music, then open **Media → USB → Files → Video**. Check all pages of the list. Native music rows appear first.
 
 | File | Expected result |
 |---|---|
@@ -27,6 +27,10 @@ Extract **MAX54-USB-video-tests.zip** to the root of a second FAT32 stick. Leave
 | 09 HD.mp4 | Experimental 1280×720 H.264 downscaled to 800×450. Test last. Stop if the unit struggles. |
 | 00 Audio.mp3 | The stock audio player should open and play the test tones. Pause before testing a video. |
 
-Each video lasts eight seconds at 12 fps except clip 07 at 25 fps. Let the first finish, then tap another during playback to check early exit. Confirm the list returns and ordinary audio still works. If a clip fails, record its name, any error text, whether picture or sound started, and whether a tap returned to the list.
+Each video lasts eight seconds. Clips 01 through 09 run at 12 fps except clip 07 at 25 fps. Optional clip 10 runs at 4 fps. Let the first finish, then open a second video and tap the picture to show the controls. Tap the red X to exit. Early versions without controls exit on the first tap. Confirm the list returns and ordinary audio still works. If a clip fails, record its name, any error text, whether picture or sound started, and whether a tap returned to the list.
 
-For personal clips, start with 400×240 H.264 in MP4, 8-bit 4:2:0 and stereo AAC-LC or MP3. Files up to 1280×720 are accepted for experimental playback. The player decodes the original image before scaling it. It can skip late pictures while keeping the audio running. A 60 fps input can display about 30 frames per second at most. Video-only folders, rotation metadata, multiple audio tracks, HEVC and fragmented MP4 remain outside the test profile.
+For personal clips, start with 400×240 H.264 in MP4, 8-bit 4:2:0 and stereo AAC-LC or MP3. Files up to 1280×720 are accepted for experimental playback. The player decodes the original image before scaling it. It can skip late pictures while keeping the audio running. A 60 fps input can display about 30 frames per second at most. Video-only folders, rotation metadata, HEVC and fragmented MP4 remain outside the test profile.
+
+## Player releases with MKV support
+
+Keep 10 Tracks.mkv and 10 Tracks.srt together. The test video is H.264 at 160 by 96 pixels with two FLAC audio tracks. Check that Files lists only the movie, then play it while parked. Tap the picture and toggle CC. The caption should appear above the controls. Tap the track code to alternate between NLD (pulses) and ENG (a continuous higher tone). Check pause, seek and exit. On a drive that can store large movies, verify seeking past 2 GiB and switching tracks near the end. Use the head unit for volume.

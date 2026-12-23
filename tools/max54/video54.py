@@ -60,10 +60,28 @@ def verify(stage):
     sample=(folder/'02 Sound.mp4').read_bytes()
     for delta in [0,0x120000]:
         browser([('Test Clip.avi',avi),('02 Sound.mp4',sample)],delta,second='02 Sound.mp4',out=video/'max54')
+    lock=json.loads((video/'max54/snurkplayer/snurkplayer.lock.json').read_bytes())
+    mkv='mkv' in lock['extensions']
+    if mkv:
+        target=folder/'10 Tracks.mkv'
+        ff('-f','lavfi','-i','testsrc2=size=160x96:rate=4:duration=8',
+           '-f','lavfi','-i',audio,'-f','lavfi','-i','sine=frequency=880:sample_rate=22050:duration=8',
+           '-map','0:v','-map','1:a','-map','2:a','-c:v','libx264','-threads:v','1',
+           '-profile:v','baseline','-bf','0','-g','4','-c:a','flac','-ac:a:0','2','-filter:a:0',pulse,
+           '-metadata:s:a:0','language=nld','-metadata:s:a:1','language=eng',str(target))
+        hashes=ff('-i',str(target),'-map','0:v','-f','framehash','-')
+        assert sum(1 for line in hashes.splitlines() if not line.startswith(b'#'))==32
+        target.with_suffix('.srt').write_bytes(b'1\n00:00:00,000 --> 00:00:07,500\nSnurkPlayer - CC / NLD / ENG\n')
+        data=target.read_bytes()
+        for delta in [0,0x120000]:
+            browser([('Test Clip.avi',avi),(target.name,data),('Wrong.mkv',sample)],delta,second=target.name,out=video/'max54')
+        frames,pcm,_=playback(data,0x120000,stop=True,bundled=True,extension='mkv')
+        assert frames==2 and pcm>0
+        cases.append(dict(file=target.name,sha=sha(data),size='160x96',frames=32,mips_frames_before_touch=frames,pcm_bytes=pcm))
     with zipfile.ZipFile(stage/'MAX54-USB-video-tests.zip','w',zipfile.ZIP_DEFLATED) as z:
         for path in sorted(folder.iterdir()):z.write(path,'Video/'+path.name)
     with zipfile.ZipFile(stage/'MAX54-USB-video-tests.zip') as z:
-        assert z.testzip() is None and len(z.namelist())==10
+        assert z.testzip() is None and len(z.namelist())==(12 if mkv else 10)
         for path in folder.iterdir():assert z.read('Video/'+path.name)==path.read_bytes()
     report=dict(passed=True,cases=len(cases)+2,appmain_sha256=sha(app),player_sha256=sha(player),samples=cases,
                 sample_zip_sha256=sha((stage/'MAX54-USB-video-tests.zip').read_bytes()))
