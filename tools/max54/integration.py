@@ -84,6 +84,8 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
         m.put(m.get(m.reg(29)+16),img)
     def draw():
         assert m.reg(4)==img and m.reg(5)==9
+        present()
+    def present():
         images.append(m.size)
         if capture is not None:
             capture.setdefault('times',[]).append(m.tick)
@@ -152,6 +154,25 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
         m.heap+=(max(1,size)+15)&~15
         assert m.heap<=G+0x1a00000
         return addr
+    def dib():
+        hdr,w,h,format_,mode,*fields=struct.unpack('<13I',m.read(m.reg(5),52))
+        assert hdr==40 and format_==0x100001 and mode==3 and fields[-3:]==[0xf800,0x7e0,0x1f]
+        assert 0<w<=800 and 0<h<=480
+        m.dib_size=w,h
+        m.pitch=(2*w+3)&~3
+        m.pixels=allocate(m.pitch*h)
+        m.put(m.reg(7),m.pixels)
+        return 21
+    def blit():
+        height,dc,x,y,w,h,rop=struct.unpack('<7I',m.read(m.reg(29)+16,28))
+        assert m.reg(4)==9 and dc==20 and w==m.dib_size[0] and 0<h<=m.dib_size[1] and x==y==0 and rop==0xcc0020
+        assert height+m.reg(6)<=480 and m.reg(5)+m.reg(7)<=800
+        m.size=m.dib_size
+        if capture is not None:
+            im=Image.frombytes('RGB',m.size,m.read(m.pixels,m.pitch*m.dib_size[1]),'raw','BGR;16',m.pitch,-1)
+            capture.setdefault('video',[]).append(im.tobytes())
+        present()
+        return 1
     def reallocate():
         old,size=m.reg(4),m.reg(5)
         p=allocate(size)
@@ -183,7 +204,8 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
            22:lambda:0,24:lambda:5,25:lambda:0,26:lambda:0,27:create,28:lambda:0,
            29:copy_bytes,30:copy_bytes,31:fill,32:allocate}
     if bundled:
-        hooks.update({33:release,34:reallocate,35:unexpected,36:lambda:0,42:position,46:lambda:0,50:lambda:1,51:lambda:0x80,58:lambda:0})
+        hooks.update({33:release,34:reallocate,35:unexpected,36:lambda:0,42:position,46:lambda:0,50:lambda:1,51:lambda:0x80,58:lambda:0,
+                      53:lambda:1,55:lambda:19,59:dib,60:lambda:20,61:lambda:1,62:blit,63:lambda:2,64:lambda:1,65:lambda:1})
         hooks[37]=timecode
         for i in range(38,42):hooks[i]=unexpected
     iat=json.loads((out/'player.json').read_text())['symbols']['imports']+delta
