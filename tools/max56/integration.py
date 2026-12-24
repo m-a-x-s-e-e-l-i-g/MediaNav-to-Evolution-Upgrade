@@ -166,7 +166,7 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
         return 21
     def blit():
         height,dc,x,y,w,h,rop=struct.unpack('<7I',m.read(m.reg(29)+16,28))
-        assert m.reg(4)==9 and dc==20 and w==m.dib_size[0] and 0<h<=m.dib_size[1] and x==y==0 and rop==0xcc0020
+        assert m.reg(4)==9 and dc==20 and w>0 and h>0 and x+w<=m.dib_size[0] and y+h<=m.dib_size[1] and rop==0xcc0020
         assert height+m.reg(6)<=480 and m.reg(5)+m.reg(7)<=800
         m.size=m.dib_size
         if capture is not None:
@@ -206,7 +206,7 @@ def playback(data,delta,*,stop=False,fail=False,capture=None,graph=None,bundled=
            29:copy_bytes,30:copy_bytes,31:fill,32:allocate}
     if bundled:
         hooks.update({33:release,34:reallocate,35:unexpected,36:lambda:0,42:position,46:lambda:0,50:lambda:1,51:lambda:0x80,58:lambda:0,
-                      53:lambda:1,55:lambda:19,59:dib,60:lambda:20,61:lambda:1,62:blit,63:lambda:2,64:lambda:1,65:lambda:1})
+                      53:lambda:1,55:lambda:19,59:dib,60:lambda:20,61:lambda:1,62:blit,63:lambda:2,64:lambda:1,65:lambda:1,66:lambda:0xffffffff,67:unexpected,68:unexpected})
         hooks[37]=timecode
         for i in range(38,42):hooks[i]=unexpected
     iat=json.loads((out/'player.json').read_text())['symbols']['imports']+delta

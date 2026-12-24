@@ -14,6 +14,7 @@ Upgrade a **first-generation Renault or Dacia MediaNav** to Evolution software w
 - **Startup.** In **Settings → System → page 2**, choose Last source or Main menu and set how long the unit waits for USB storage.
 - **Bluetooth.** Save up to eight phones, connect one at a time and see album art from supported devices. Bluetooth playback has less audio delay.
 - **USB music.** Resume your last track and playback position. The player also improves track changes, shuffle, repeat, playlists, tags and artwork.
+- **USB video.** While parked, open **Media → USB → List** and tap an MP4, MKV or AVI file. [SnurkPlayer](https://github.com/m-a-x-s-e-e-l-i-g/SnurkPlayer#screenshots) adds touch controls, resume, audio tracks and external SRT subtitles. Keep a playable MP3 in the same folder. Playback is experimental and can stutter. There is no motion lockout. Close the player with the red X before driving.
 - **Navigation.** Open Navigation or Map without the recurring warning. The update includes the fix for the “File corruption detected” error.
 - **Backups and diagnostics.** [Open Windows CE with DBoot](#access-windows-ce-with-dboot) to back up files. Enable Debugging in System Settings to save logs to USB.
 - **Installation and recovery.** The English-language updater verifies copied files and can resume interrupted application installation. Recovery depends on where the update stopped.
