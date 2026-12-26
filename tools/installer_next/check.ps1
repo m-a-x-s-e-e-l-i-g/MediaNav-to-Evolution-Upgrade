@@ -1,7 +1,14 @@
 param([Parameter(Mandatory=$true)][string]$Workspace,
-      [Parameter(Mandatory=$true)][string]$Stage)
+      [Parameter(Mandatory=$true)][string]$Stage,
+      [switch]$Release61, [string]$PriorDelivery, [string]$Output)
 $ErrorActionPreference = 'Stop'
 if ($Stage -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Use a fresh build directory name' }
+if ($Release61) {
+    if (!$PriorDelivery -or !$Output) { throw 'Provide -PriorDelivery and -Output for MAX61' }
+    $priorFolder = (Resolve-Path -LiteralPath (Join-Path $PriorDelivery 'maxmade-7.0.6.MAX57')).Path
+    $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+    if (Test-Path -LiteralPath $Output) { throw 'Select a fresh delivery directory' }
+}
 $prior = $env:PYTHONPATH
 Push-Location -LiteralPath $Workspace
 try {
@@ -14,11 +21,25 @@ try {
         python -B @args
         if ($LASTEXITCODE -ne 0) { throw "Installer test failed $args" }
     }
-    Invoke-InstallerTest "$PSScriptRoot/build_fixture.py" $out
+    if ($Release61) {
+        Invoke-InstallerTest "$PSScriptRoot/max61.py" build $out
+        Invoke-InstallerTest "$PSScriptRoot/max61.py" package $out
+    } else {
+        Invoke-InstallerTest "$PSScriptRoot/build_fixture.py" $out
+    }
     $env:PYTHONPATH = "$out/src;$env:PYTHONPATH"
     Invoke-InstallerTest "$out/src/verify_installer57_native.py" --stage $out
-    Invoke-InstallerTest "$PSScriptRoot/test_md.py" $out
+    if ($Release61) {
+        foreach ($case in 'md','705md','max57') {
+            Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out $case
+        }
+    } else {
+        Invoke-InstallerTest "$PSScriptRoot/test_md.py" $out
+    }
     Invoke-InstallerTest "$out/src/verify_installer57.py" --stage $out
+    if ($Release61) {
+        Invoke-InstallerTest "$PSScriptRoot/deliver61.py" $out $Output $priorFolder
+    }
 } finally {
     $env:PYTHONPATH = $prior
     Pop-Location

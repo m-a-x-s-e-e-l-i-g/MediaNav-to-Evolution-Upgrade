@@ -28,3 +28,11 @@ For a new release, use prepare(destination, revision) from prepare.py to generat
 ## Before distribution
 
 Test on recoverable hardware. Check whether CE reports the full path, permits reading the running image and dispatches the close request. Test both answers, including a full normal startup and a Windows CE round trip after YES. The legacy executable lacks the newer startup marker handling. Verify the desktop and touch input from a fresh recovery boot, including USB visibility without DBoot initialization. Confirm that NO stays recoverable and a full start resumes without replaying settings migration. The offline checks do not establish any of these hardware behaviors.
+
+## Reproduce 7.0.6.MAX61
+
+Use the MAX57 stable workspace with build/max57-stable-video-01, its earlier build inputs and the extracted MD application set. The MAX57 delivery directory contains the matching notices, lock and SnurkPlayer source. From this checkout run the following command with fresh output paths.
+
+    ./tools/installer_next/check.ps1 -Workspace <workspace> -Stage max61-issue111-01 -Release61 -PriorDelivery <max57-stable-delivery> -Output <new-delivery-directory>
+
+The release path checks the original LGU, rebuilds the menu, updater and worker, updates the diagnostics header and version, and compares two extractions against the expected manifest. It runs both snapshot-based failure cases and complete application migrations from MD and MAX57 with simulated Windows CE calls. It does not publish or write to a unit.

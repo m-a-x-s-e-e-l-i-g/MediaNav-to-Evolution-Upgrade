@@ -1,16 +1,18 @@
-"""Build only MIPS test fixtures. No LGU is created."""
+"""Compile the installer and its test fixtures from stable MAX57. No LGU is created."""
 import json
 import shutil
+import struct
 import sys
 from pathlib import Path
 
+import pefile
 from prepare import prepare
 from build_issue56_repair import ROOT
 from package_max16 import write
 from debug_image import sha
 
 
-def build(stage):
+def build(stage, revision="T1"):
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
     stage = stage.resolve()
@@ -19,7 +21,7 @@ def build(stage):
     assert sha((base/"upgrade.lgu").read_bytes()) == "f40cf03907fa748fc885599cb8c9547f0c025e89afce30ae3fc27f60781dc668"
     stage.mkdir()
     source = stage/"src"
-    prepare(source, "T1")
+    prepare(source, revision)
     sys.path.insert(0, str(source))
     from build_max57 import compile_c, engine, patch_updater
     rows = json.loads((base/"member-plan.json").read_bytes())["members"]
@@ -28,6 +30,17 @@ def build(stage):
     card = payload/"upgrade/Storage Card"
     for r in rows:
         assert sha((payload/r["path"]).read_bytes()) == r["after"]["sha256"]
+        r["before"] = r["after"]
+    version = "7.0.6.MAX" + revision
+    if revision != "T1":
+        dll = card/"System/CmnDll.dll"
+        header = "MAXmade 7.0.6.MAX57 diagnostics".encode("utf-16le")
+        buf = bytearray(dll.read_bytes())
+        assert buf.count(header) == 1
+        buf = buf.replace(header, f"MAXmade {version} diagnostics".encode("utf-16le"))
+        pe = pefile.PE(data=bytes(buf))
+        struct.pack_into("<I", buf, pe.OPTIONAL_HEADER.get_field_absolute_offset("CheckSum"), pe.generate_checksum())
+        dll.write_bytes(buf)
     menu, _ = compile_c(stage/"menu", "Recovery.exe", source/"recovery57.c",
                         [("COREDLL.dll", 0, [858,493,553,166,165,516,555,556,1231])])
     (card/"Recovery.exe").write_bytes(menu)
@@ -41,7 +54,7 @@ def build(stage):
     (stage/"UpgradeManager.exe").write_bytes(updater)
     write(stage/"UpgradeManager.exe.json", recipe)
     (card/"System/UpgradeManager.exe").write_bytes(updater)
-    (card/"System/Version_Info.txt").write_bytes(b"7.0.6.MAXT1")
+    (card/"System/Version_Info.txt").write_bytes(version.encode("ascii"))
 
     def record(row):
         data = (payload/row["path"]).read_bytes()
@@ -57,7 +70,7 @@ def build(stage):
     (card/"InstallResume.exe").write_bytes(raw)
     record(worker)
     write(stage/"member-plan.json", dict(members=rows))
-    print("Built MAXT1 test fixtures", stage)
+    print("Built", version, stage)
 
 
 if __name__ == "__main__":

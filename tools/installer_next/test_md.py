@@ -12,7 +12,8 @@ from verify_installer57 import (BOOT, CE, COMPLETE, ENGINE, NK, PENDING, RECOVER
                                 SCAN, SLOTS, STAGE, UPDATER, VERSION, inputs, norm, sha)
 from verify_installer57_native import Menu
 
-KEEP = norm(r"\Storage Card3\MAXT1-keep-md.bin")
+REV = "MAX61" if "MXV61-repair.pending" in PENDING else "MAXT1"
+KEEP = norm(rf"\Storage Card3\{REV}-keep-md.bin")
 
 
 class Migration(BootWorker):
@@ -55,6 +56,13 @@ def verify(stage):
     assert files[norm(NK)] == (rom/"NK.bin").read_bytes()
     for path, folder in [(ENGINE, "engine"), (RECOVERY, "menu")]:
         assert files[norm(path)] == (stage/folder/"fixture/MAX56Repair.exe").read_bytes()
+    if REV == "MAX61":
+        system = stage/"roundtrip/upgrade/Storage Card"
+        for key in (NK, ENGINE, RECOVERY, UPDATER, DBOOT, VERSION):
+            # The live version in inputs() intentionally represents the prior installation.
+            actual = (system/key.removeprefix("\\Storage Card\\").replace("\\","/")).read_bytes()
+            assert actual == files[norm(STAGE+key)], key
+        assert (system/"System/UpgradeManager.exe").read_bytes() == (stage/"UpgradeManager.exe").read_bytes()
     md = ROOT/"extracted/705md/upgrade/Storage Card/System"
     old = (md/"dboot.exe").read_bytes()
     assert sha(old).hex() == "a7cddff89aeed7970b332b2fb7f2c579e5fc68ce8c4d03875d7167cddb70546c"
@@ -81,7 +89,7 @@ def verify(stage):
     def completed(w, expected=target):
         assert w.run(timeout=300) == 0, w.messages
         assert w.files[db] == expected and not w.terminated
-        assert w.files[norm(VERSION)] == b"7.0.6.MAXT1"
+        assert w.files[norm(VERSION)] == ("7.0.6."+REV).encode()
         assert norm(COMPLETE) in w.files and norm(PENDING) not in w.files
         assert (KEEP in w.files) == (expected == old)
         if expected == old:
@@ -93,7 +101,7 @@ def verify(stage):
     def paused(w, phase):
         assert w.run(timeout=120) == 1 and w.elapsed == 15000, w.messages
         assert f"Phase {phase}, error 32" in w.messages[-1] and "DBoot is busy" in w.messages[-1]
-        assert w.launches == [(RECOVERY, "-MAXT1NoAuto")] and not w.terminated
+        assert w.launches == [(RECOVERY, f"-{REV}NoAuto")] and not w.terminated
         assert all(norm(p) in w.files for p in (BOOT, PENDING, SCAN, STAGE+DBOOT))
         assert w.files[db] == w.before[db] and ("delete",db) not in w.events
         assert w.files[norm(VERSION)] == b"7.0.5.MD" and norm(COMPLETE) not in w.files
@@ -103,7 +111,7 @@ def verify(stage):
     def resume(w, expected=target):
         assert rom_one(rom, flag=norm(BOOT) in w.files, intent=norm(CE) in w.files)[0] == [RECOVERY]
         menu = Menu(stage, w.files)
-        assert menu.run() == 0 and menu.launches == [(ENGINE, "-MAXT1Resume")]
+        assert menu.run() == 0 and menu.launches == [(ENGINE, f"-{REV}Resume")]
         h = Migration(stage, w.files, w.dirs)
         h.command = menu.launches[0][1]
         h.processes.remove("UpgradeManager.exe")
@@ -154,7 +162,7 @@ def verify(stage):
         state = dict(w.files)
         state[damaged] = b"!" + state[damaged][1:]
         h = Migration(stage, state, w.dirs)
-        h.command = "-MAXT1Resume"
+        h.command = f"-{REV}Resume"
         h.processes.remove("UpgradeManager.exe")
         assert h.run(timeout=120) == 1 and norm(COMPLETE) not in h.files
         assert norm(PENDING) in h.files and h.files[norm(VERSION)] == b"7.0.5.MD"
@@ -174,10 +182,10 @@ def verify(stage):
     print("PASS changed image and failed receipt publication cannot commit", flush=True)
     for marker in (PENDING, STAGE+r"\filecopy_success.bin"):
         saved = {norm(marker):b"receipt", norm(BOOT):b""}
-        m = Menu(stage, saved, [7, 6], "-MAXT1NoAuto")
+        m = Menu(stage, saved, [7, 6], f"-{REV}NoAuto")
         m.failed_launches = {r"\Windows\explorer.exe"}
         assert m.run() == 0 and m.files == saved
-        assert m.launches == [(r"\Windows\explorer.exe", ""), (ENGINE, "-MAXT1Repair")]
+        assert m.launches == [(r"\Windows\explorer.exe", ""), (ENGINE, f"-{REV}Repair")]
     print("PASS desktop launch failure returns to pending menu without launching old DBoot")
 
 

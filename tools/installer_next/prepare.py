@@ -12,8 +12,8 @@ def change(source, before, after):
 
 
 def prepare(destination, revision):
-    if len(revision) != 2 or not (revision == "T1" or revision.isascii() and revision.isdecimal() and int(revision) >= 60):
-        raise ValueError("Use T1 for tests or a fresh revision after MAX59")
+    if len(revision) != 2 or not (revision == "T1" or revision.isascii() and revision.isdecimal() and int(revision) >= 61):
+        raise ValueError("Use T1 for tests or a fresh revision after MAX60")
     destination.mkdir()
     for name in ("build_max57.py", "installer_resume57.py", "recovery57.c", "install_resume57.c",
                  "verify_installer57.py", "verify_installer57_native.py", "test_issue95.py"):
@@ -82,4 +82,15 @@ static U desktop(U staged){''')
             # Reuse the clock and lock fixture only. Its MAX56 to MAX57 suite belongs to the release.
             text = text.split('def verify(stage):')[0]
         text = text.replace("MAX57", "MAX"+revision).replace("MXV57", "MXV"+revision).replace("mxv57", "mxv"+revision.lower())
+        if name == "verify_installer57.py":
+            text = text.replace("MAX56", "MAX57")
+        if name == "verify_installer57_native.py":
+            before = "    # Baseline original settings"
+            text = change(text, before, """    prev=directory.parent/'max57-stable-video-01'
+    meta=json.loads((prev/'UpgradeManager.exe.json').read_bytes())
+    f=PreviousNative((prev/'roundtrip/upgrade/Storage Card/System/UpgradeManager.exe').read_bytes(),next_files)
+    assert f.run(meta['resume57']['startup'],[])==1 and f.original_called and not f.original_format
+    assert f.files[norm(ENGINE)]==b'old MAX43 worker'
+    checks.append('MAX57 accepts the next release using its original first stage')
+""" + before)
         (destination/name).write_text(text, encoding="utf-8", newline="\n")
