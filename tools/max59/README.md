@@ -1,6 +1,6 @@
 # Issue #80 · Trace automatic time on MAX59
 
-This private build keeps [the MAX58 manual correction](../max58/README.md) unchanged and instruments the original automatic path. See the [parked vehicle test](TEST-PLAN.md). The root cause of the three-hour difference on the reporter's unit is still open.
+This prerelease keeps [the MAX58 manual correction](../max58/README.md) unchanged and instruments the original automatic path. See the [parked vehicle test](TEST-PLAN.md). The root cause of the three-hour difference on the reporter's unit is still open.
 
 ## What to look for
 
@@ -21,4 +21,4 @@ This private build keeps [the MAX58 manual correction](../max58/README.md) uncha
 
 Run `./rebuild.ps1 -Workspace <path-to-MAXmade-development-workspace>` with fresh output directories. This overlay requires the local MAX58 stage at `build/max58-clock-03`, previous installer fixtures, the MAX57 player notices and source, the MAX42 startup tests, existing PE and LGU tools, Zig, WSL MIPS linker, Python with pefile, pyelftools and Unicorn. Use Python with assertions enabled.
 
-The test suite exercises compiled MIPS instructions with simulated CE calls, including the original debug queue. The installer, startup, manual clock and package integrity suites run separately. These checks cannot verify the CE loader, GPS timing, power loss on actual flash or behavior on the affected car. The build remains private pending hardware testing.
+The test suite exercises compiled MIPS instructions with simulated CE calls, including the original debug queue. The installer, startup, manual clock and package integrity suites run separately. These checks cannot verify the CE loader, GPS timing, power loss on actual flash or behavior on the affected car. Testing on the affected unit is still pending.

@@ -1,4 +1,4 @@
-"""Create the private test ZIP from the verified full image and the MAX57 player notices."""
+"""Create the prerelease ZIP from the verified full image and the MAX57 player notices."""
 import argparse
 import json
 import shutil
@@ -26,7 +26,7 @@ def deliver(stage, out):
     assert sha((stage/'roundtrip'/SYS/'MaxVideo.exe').read_bytes())==lock['player_sha256']
     assert sha((prior.parent/'SnurkPlayer-source.zip').read_bytes())==lock['source_sha256']
     out.mkdir()
-    folder = out/f'maxmade-{REV}-issue80'
+    folder = out/f'maxmade-{REV}'
     folder.mkdir()
     for name in ('LICENSE','musl-COPYRIGHT','Zig-LICENSE','FFmpeg-LICENSE','THIRD-PARTY.txt',
                  'SnurkPlayer-source.txt','snurkplayer.lock.json'):
@@ -45,8 +45,7 @@ def deliver(stage, out):
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         assert sha(z.read('upgrade.lgu'))==pkg['lgu_sha256']
-    shutil.copyfile(SOURCE/'decode_clock.py',folder/'decode_clock.py')
-    sums = ''.join(f'{sha(f.read_bytes())}  {f.name}\n' for f in (archive,out/'SnurkPlayer-source.zip'))
+    sums = ''.join(f'{sha(f.read_bytes())}  {f.name}\n' for f in (folder/'upgrade.lgu',archive,out/'SnurkPlayer-source.zip'))
     (out/'SHA256SUMS.txt').write_text(sums,encoding='ascii')
     print(archive,sums)
 

@@ -1,6 +1,6 @@
 # MAX59 · Automatic clock test for issue #80
 
-Private diagnostic build for supported first-generation MediaNav units already running MAXmade. This is a full firmware update. In-car testing is pending. MAX58's manual correction is still available. Automatic time can still be wrong.
+Diagnostic prerelease for supported first-generation MediaNav units already running MAXmade. This is a full firmware update. In-car testing is pending. This build includes the manual clock workaround developed in MAX58. Automatic time can still be wrong.
 
 ## Install
 
