@@ -1,0 +1,57 @@
+"""Prepare the next installer from the frozen MAX57 templates, before revision substitution."""
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BASE = HERE.parent / "max57"
+
+
+def change(source, before, after):
+    if source.count(before) != 1:
+        raise ValueError(f"Unexpected installer template at {before!r}")
+    return source.replace(before, after)
+
+
+def prepare(destination, revision):
+    if len(revision) != 2 or not (revision == "T1" or revision.isascii() and revision.isdecimal() and int(revision) >= 60):
+        raise ValueError("Use T1 for tests or a fresh revision after MAX59")
+    destination.mkdir()
+    for name in ("build_max57.py", "installer_resume57.py", "recovery57.c", "install_resume57.c",
+                 "verify_installer57.py", "verify_installer57_native.py", "test_issue95.py"):
+        text = (BASE/name).read_text(encoding="utf-8")
+        if name == "build_max57.py":
+            # Use only the compiler and manifest writer, never the old release packager.
+            text = text.split("def build(out):")[0]
+            text = change(text, "493,161,496]", "493,161,496,286,292,865]")
+            text = change(text, "SLEEP, API_COUNT", "SLEEP, FINDWINDOW, WINDOWPID, POSTMSG, API_COUNT")
+        elif name == "install_resume57.c":
+            # Keep even a bare/unknown/duplicate DBoot busy, but never send it a message.
+            text = change(text, "*dboot_busy=1;", """
+                *dboot_busy=(!*dboot_busy && is_dboot(p.exe) && p.pid) ? p.pid : NONE;""")
+            anchor = "static U replace_dboot("
+            text = change(text, anchor, (HERE/"md_close.c").read_text(encoding="utf-8") + anchor)
+            text = change(text, "if(!busy&&!rechecked){", """/* Allow five seconds for natural exit. Ask once, with a verified candidate. */
+        if(attempt==20 && busy && !request_md_close(r->path,busy))return 0;
+        if(!busy&&!rechecked){""")
+            text = change(text, 'append(status,saved);append(status,L"', r'''append(status,saved);
+        if((phase==2||phase==3)&&e==32&&is_dboot(saved))
+            append(status,L"\r\nDBoot is busy. Progress saved. Keep USB connected.\r\nA full startup can resume the update. Do not cut power.\r\nNO in Recovery opens Windows CE.");
+        else append(status,L"''')
+        elif name == "recovery57.c":
+            text = change(text, "static U desktop(void){", r'''static U desktop(U staged){
+    /* Old MD accepts CreateProcess but forwards the recovery argument to the updater. */
+    if(staged)return launch(L"\\Windows\\explorer.exe",0);
+    ''')
+            text = change(text, "if(!lock){desktop();", "if(!lock){desktop(1);")
+            text = change(text, "if(desktop())", "if(desktop(staged))")
+            text = change(text, "Repair verifies files and does not replay settings formatting.",
+                          "Repair continues this update. It cannot restore the old version.")
+        elif name == "verify_installer57_native.py":
+            db = r"(r'\Storage Card\System\dboot.exe','-MAXmadeRecoveryCE')"
+            text = change(text, "[2,7],["+db, r"[2,7],[(r'\Windows\explorer.exe','')")
+            text = change(text, "Resume'),"+db+",", "Resume'),")
+            text = change(text, "native DBoot/ROM desktop fallback", "direct ROM desktop fallback")
+        if name == 'test_issue95.py':
+            # Reuse the clock and lock fixture only. Its MAX56 to MAX57 suite belongs to the release.
+            text = text.split('def verify(stage):')[0]
+        text = text.replace("MAX57", "MAX"+revision).replace("MXV57", "MXV"+revision).replace("mxv57", "mxv"+revision.lower())
+        (destination/name).write_text(text, encoding="utf-8", newline="\n")
