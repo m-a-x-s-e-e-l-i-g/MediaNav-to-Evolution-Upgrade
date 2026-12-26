@@ -32,6 +32,29 @@ def prepare(destination, revision):
             text = change(text, "if(!busy&&!rechecked){", """/* Allow five seconds for natural exit. Ask once, with a verified candidate. */
         if(attempt==20 && busy && !request_md_close(r->path,busy))return 0;
         if(!busy&&!rechecked){""")
+            text = change(text, "if(!retry_dboot(start,attempt,r->path))return 0;",
+                          """if(!retry_dboot(start,attempt,r->path))
+            return failed_error==32 && is_dboot(failed_path) && offer_skip(r->path);""")
+            text = change(text, "if(!replace_dboot(r))return 0;", """if(!replace_dboot(r))return 0;
+        if(keep_md)return advance_kept_md(r);""")
+            text = change(text, "phase=cursor.pass?3:2;", """phase=cursor.pass?3:2;
+        if(keep_md && is_dboot(r->path)){
+            if(!advance_kept_md(r))return 0;
+            continue;
+        }
+        """)
+            text = change(text, "if(!protect_boot()||!receipt()", "if(!protect_boot()||!load_md_choice()||!receipt()")
+            text = change(text, "if(completed_resume)goto committed;", """if(completed_resume){
+        if(keep_md && !known_md(md_path))return 0;
+        goto committed;
+    }""")
+            text = change(text, "if(!repair_files())return 0;", """if(!repair_files())return 0;
+    /* A restart can load a pass-2 journal without running the verification loop. */
+    if(keep_md && (!md_receipt(0)||!known_md(md_path)))return 0;""")
+            text = change(text, 'L"all application blocks verified"',
+                          'keep_md?L"applications verified with retained MD DBoot":L"all application blocks verified"')
+            text = change(text, 'L"MAX57 application install finished, verified, normal startup enabled"',
+                          'keep_md?L"MAX57 finished with 7.0.5 MD DBoot retained":L"MAX57 application install finished, verified, normal startup enabled"')
             text = change(text, 'append(status,saved);append(status,L"', r'''append(status,saved);
         if((phase==2||phase==3)&&e==32&&is_dboot(saved))
             append(status,L"\r\nDBoot is busy. Progress saved. Keep USB connected.\r\nA full startup can resume the update. Do not cut power.\r\nNO in Recovery opens Windows CE.");
@@ -39,8 +62,13 @@ def prepare(destination, revision):
         elif name == "recovery57.c":
             text = change(text, "static U desktop(void){", r'''static U desktop(U staged){
     /* Old MD accepts CreateProcess but forwards the recovery argument to the updater. */
-    if(staged)return launch(L"\\Windows\\explorer.exe",0);
+    if(staged||kept_md())return launch(L"\\Windows\\explorer.exe",0);
     ''')
+            text = change(text, "static U desktop(U staged){", r'''static U kept_md(void){
+    return API(3,U(*)(const W*))(L"\\Storage Card3\\MAX57-keep-md.bin")!=0xffffffffu;
+}
+static U desktop(U staged){''')
+            text = change(text, "Windows CE will open through DBoot now.", "Windows CE will open now.")
             text = change(text, "if(!lock){desktop();", "if(!lock){desktop(1);")
             text = change(text, "if(desktop())", "if(desktop(staged))")
             text = change(text, "Repair verifies files and does not replay settings formatting.",

@@ -4,10 +4,16 @@ This is a candidate for a future installer. It cannot change a MAX57 transaction
 
 ## What changes
 
-- During a pending installation, choosing NO starts the ROM Explorer directly. If Explorer cannot start, the menu remains available. Outside an installation, the normal DBoot desktop path still handles CE setup and shortcuts.
+- In the recovery menu, NO starts ROM Explorer directly during an installation or when the old MD DBoot was retained. If Explorer cannot start, the menu remains available. Other boots still use the normal DBoot desktop path for CE setup and shortcuts.
 - During replacement, the worker verifies the new temporary file first. After 20 polling intervals it can post one WM_CLOSE to a single full-path DBoot process. The installed file must match the reviewed 40,960-byte 7.0.5 MD image, and the window class, title and owner PID must match. A bare process name, duplicate, different file or failed read disables the request.
-- A successful post still requires a new process scan and normal replacement checks. A timeout preserves the existing progress journal, temporary file and pending receipt. The worker does not force DBoot to exit or reboot the device. Phase 3 read errors retain the ordinary retry path.
+- A successful post still requires a new process scan and normal replacement checks. The worker does not force DBoot to exit or reboot the device. Phase 3 read errors retain the ordinary retry path.
 - The MD window procedure at 0x175b8 forwards WM_CLOSE to DefWindowProcW. On WM_DESTROY it calls cleanup at 0x11000 and posts quit. The test simulates OS dispatch of WM_DESTROY separately.
+
+## Skipping replacement
+
+After the 15-second replacement timeout, the worker offers to keep DBoot only if it can read and verify the original 7.0.5 MD executable. The default NO pauses with the temporary file, journal and pending receipt intact. YES finishes the update with the old DBoot. The next startup will continue to use that version. This choice does not schedule another replacement attempt.
+
+The worker checks the old image again after the prompt, saves a package-specific choice on Storage Card3, then removes only the temporary candidate. It rechecks the old image during verification and before publishing the version. Every other target retains its normal verification requirements. The choice survives a restart and is cleared before a fresh transaction. The completion log records which DBoot was kept.
 
 ## Run offline
 
@@ -21,4 +27,4 @@ For a new release, use prepare(destination, revision) from prepare.py to generat
 
 ## Before distribution
 
-Test on recoverable hardware. Check whether CE reports the full path, permits reading the running image and dispatches the close request. Verify the desktop and touch input from a fresh recovery boot, including USB visibility without DBoot initialization. Confirm that a refused request stays recoverable and a full start resumes without replaying settings migration. The offline checks do not establish any of these hardware behaviors.
+Test on recoverable hardware. Check whether CE reports the full path, permits reading the running image and dispatches the close request. Test both answers, including a full normal startup and a Windows CE round trip after YES. The legacy executable lacks the newer startup marker handling. Verify the desktop and touch input from a fresh recovery boot, including USB visibility without DBoot initialization. Confirm that NO stays recoverable and a full start resumes without replaying settings migration. The offline checks do not establish any of these hardware behaviors.

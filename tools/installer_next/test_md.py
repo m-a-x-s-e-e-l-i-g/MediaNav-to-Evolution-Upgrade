@@ -12,14 +12,26 @@ from verify_installer57 import (BOOT, CE, COMPLETE, ENGINE, NK, PENDING, RECOVER
                                 SCAN, SLOTS, STAGE, UPDATER, VERSION, inputs, norm, sha)
 from verify_installer57_native import Menu
 
+KEEP = norm(r"\Storage Card3\MAXT1-keep-md.bin")
+
 
 class Migration(BootWorker):
     posts = 0
     behavior = "exit"
+    skip_answer = 7
+    offers = 0
 
     def api(self, uc, addr, size, user):
         dll, ordinal = self.ordinals[(addr-0x7e000000)//8]
         if dll == "coredll.dll":
+            if ordinal == 858 and self.reg(7) == 0x40134:
+                prompt = self.text(self.reg(5))
+                assert self.elapsed == 15000 and "Skip replacing it?" in prompt
+                assert "7.0.5 MD" in prompt and "NO: Pause" in prompt
+                self.offers += 1
+                if self.behavior == "changed during prompt":
+                    self.files[norm(DBOOT)] = b"changed while waiting"
+                return self.ret(self.skip_answer)
             if ordinal == 286:
                 assert self.text(self.reg(4)) == self.text(self.reg(5)) == "dboot"
                 return self.ret(0 if self.behavior == "absent" else 123)
@@ -66,11 +78,17 @@ def verify(stage):
         w.processes.extend(processes)
         return w
 
-    def completed(w):
+    def completed(w, expected=target):
         assert w.run(timeout=300) == 0, w.messages
-        assert w.files[db] == target and not w.terminated
+        assert w.files[db] == expected and not w.terminated
         assert w.files[norm(VERSION)] == b"7.0.6.MAXT1"
         assert norm(COMPLETE) in w.files and norm(PENDING) not in w.files
+        assert (KEEP in w.files) == (expected == old)
+        if expected == old:
+            assert ("delete",db) not in w.events and norm(TEMP) not in w.files
+            assert all(w.files[norm(p)] == files[norm(p)] for p in (NK, ENGINE, RECOVERY, UPDATER))
+            assert any(b"finished with 7.0.5 MD DBoot retained" in data
+                       for path,data in w.files.items() if path.endswith(".log"))
 
     def paused(w, phase):
         assert w.run(timeout=120) == 1 and w.elapsed == 15000, w.messages
@@ -82,20 +100,20 @@ def verify(stage):
         if phase == 2:
             assert w.files[norm(TEMP)] == target
 
-    def resume(w):
+    def resume(w, expected=target):
         assert rom_one(rom, flag=norm(BOOT) in w.files, intent=norm(CE) in w.files)[0] == [RECOVERY]
         menu = Menu(stage, w.files)
         assert menu.run() == 0 and menu.launches == [(ENGINE, "-MAXT1Resume")]
         h = Migration(stage, w.files, w.dirs)
         h.command = menu.launches[0][1]
         h.processes.remove("UpgradeManager.exe")
-        completed(h)
-        assert h.launches == [(UPDATER, "")] and not h.posts
+        completed(h, expected)
+        assert h.launches == [(UPDATER, "")] and not h.posts and not h.offers
         print("PASS fresh boot resumes and verifies all targets", flush=True)
 
     w = final_item()
     completed(w)
-    assert w.posts == 1 and w.elapsed == 5250
+    assert w.posts == 1 and w.elapsed == 5250 and not w.offers
     print("PASS MD exit followed by fresh process check and full verification", flush=True)
     for reason in ("absent", "wrong owner", "refused", "ignored", "unknown build", "bare", "duplicate"):
         processes = {"bare": ("dboot.exe",), "duplicate": (DBOOT, DBOOT)}.get(reason, (DBOOT,))
@@ -103,13 +121,57 @@ def verify(stage):
         w.behavior = reason
         paused(w, 2)
         assert w.posts == int(reason in ("refused", "ignored"))
+        assert w.offers == int(reason != "unknown build") and KEEP not in w.files
         print("PASS retained phase 2", reason, flush=True)
     resume(w)
     w = final_item(1, target)
     w.read_locks = 100
     paused(w, 3)
-    assert not w.posts
+    assert not w.posts and not w.offers
     resume(w)
+
+    w = final_item()
+    w.behavior = "ignored"
+    w.skip_answer = 6
+    completed(w, old)
+    assert w.posts == w.offers == 1
+    for r in rows:
+        key = norm("\\"+r["path"].removeprefix("upgrade/").replace("/", "\\"))
+        if key not in (db, norm(r"\firmware.hex")):
+            assert sha(w.files[key]).hex() == r["after"]["sha256"], key
+    menu = Menu(stage, w.files, [7])
+    assert menu.run() == 0 and menu.launches == [(r"\Windows\explorer.exe","")]
+    print("PASS explicit skip keeps only MD DBoot, other targets verified, desktop still works", flush=True)
+
+    w = final_item()
+    w.behavior = "refused"
+    w.skip_answer = 6
+    w.stop_at = lambda x: bool(x.events) and x.events[-1] == ("move", KEEP+".new", KEEP)
+    w.run(timeout=120)
+    assert KEEP in w.files and norm(PENDING) in w.files and norm(TEMP) in w.files
+    resume(w, old)
+    for damaged in (KEEP, db):
+        state = dict(w.files)
+        state[damaged] = b"!" + state[damaged][1:]
+        h = Migration(stage, state, w.dirs)
+        h.command = "-MAXT1Resume"
+        h.processes.remove("UpgradeManager.exe")
+        assert h.run(timeout=120) == 1 and norm(COMPLETE) not in h.files
+        assert norm(PENDING) in h.files and h.files[norm(VERSION)] == b"7.0.5.MD"
+    print("PASS interrupted skip rechecks package receipt and MD image", flush=True)
+
+    w = final_item()
+    w.behavior = "changed during prompt"
+    w.skip_answer = 6
+    assert w.run(timeout=120) == 1 and w.offers == 1 and KEEP not in w.files
+    assert norm(PENDING) in w.files and norm(COMPLETE) not in w.files
+    w = final_item()
+    w.behavior = "ignored"
+    w.skip_answer = 6
+    w.fault = {"api":"move", "path":KEEP}
+    assert w.run(timeout=120) == 1 and w.fired and KEEP not in w.files
+    assert norm(PENDING) in w.files and norm(TEMP) in w.files and w.files[db] == old
+    print("PASS changed image and failed receipt publication cannot commit", flush=True)
     for marker in (PENDING, STAGE+r"\filecopy_success.bin"):
         saved = {norm(marker):b"receipt", norm(BOOT):b""}
         m = Menu(stage, saved, [7, 6], "-MAXT1NoAuto")
