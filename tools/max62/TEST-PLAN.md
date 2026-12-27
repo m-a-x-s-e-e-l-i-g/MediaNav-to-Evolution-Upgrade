@@ -1,6 +1,6 @@
 # MAX62 automatic clock test for [issue #80](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/80)
 
-This local test build is for supported first-generation MediaNav units already running MAXmade and starting normally. It includes the MAX59 manual correction and clock logging. It does not include the separate MAX60 Bluetooth or MAX61 recovery experiments.
+This prerelease is for supported first-generation MediaNav units already running MAXmade and starting normally. It includes the MAX59 manual correction and clock logging. It does not include the separate MAX60 Bluetooth or MAX61 recovery experiments.
 
 If Home and Map already agree after the profile change, keep the working setup. The most useful test is on an affected unit that still has its original Android profile. Leave `\Storage Card4\NNG\SYS.TXT` as it is. No desktop access or MICOM Test is needed.
 
