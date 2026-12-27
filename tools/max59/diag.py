@@ -27,13 +27,14 @@ def checked_hook(i, site, target, original):
     i.hook(site, target, True)
 
 
-def parser(i, root, work):
+def parser(i, root, work, revision):
     obj = work/'profile.o'
     subprocess.run([root/'tools/vendor/zig-windows-x86_64-0.13.0/zig.exe','cc',
                     '-target','mipsel-freestanding','-march=mips2','-mabi=32','-msoft-float',
                     '-fno-pic','-ffreestanding','-fno-builtin','-fno-stack-protector',
                     '-fno-unwind-tables','-fno-asynchronous-unwind-tables','-fomit-frame-pointer',
-                    '-fno-jump-tables','-Os','-c',Path(__file__).with_name('profile.c'),'-o',obj],check=True)
+                    '-fno-jump-tables',f'-DMAX_REVISION={revision}','-Os','-c',
+                    Path(__file__).with_name('profile.c'),'-o',obj],check=True)
     with obj.open('rb') as f:
         elf = ELFFile(f)
         code = bytearray(elf.get_section_by_name('.text').data())
@@ -141,13 +142,16 @@ move v1, s2
     checked_hook(i,site,target,callee)
 
 
-def worker(i, root, work):
-    parse = parser(i, root, work)
+def worker(i, root, work, revision):
+    parse = parser(i, root, work, revision)
     path = i.string(PATH)
-    tokens = i.string('\0'.join(TOKENS)+'\0',False)
+    tokens = i.string('\0'.join(TOKENS + (('android',) if revision == 62 else ()))+'\0',False)
     # Private to the existing writer thread. Read only once per file open, then once a minute.
     scratch = 0x100cf000
     assert not any(i.p.get_data(scratch-i.base,4096))
+    # Keep one overflow byte and a separate 192-byte line buffer in this page.
+    limit, line, end_offset = (3584, 0xf10, 0x1000) if revision == 62 else (2048, 0xa00, 0xb00)
+    assert 0x100 + limit < line and line + 192 <= end_offset <= 4096
     def enqueue(event,value,result):
         return f'''addiu a0, zero, 59
 {event}
@@ -218,7 +222,7 @@ move s3, v0
 read:
 move a0, s1
 addiu a1, s0, 0x100
-addiu a2, zero, 2049
+addiu a2, zero, {limit+1}
 addiu a3, sp, 0x20
 sw zero, 0x20(sp)
 sw zero, 0x10(sp)
@@ -231,19 +235,19 @@ move a0, s1
 beqz s4, report
 addiu s2, zero, 2
 lw a1, 0x20(sp)
-sltiu t0, a1, 2049
+sltiu t0, a1, {limit+1}
 addiu s2, zero, 3
 beqz t0, report
 move s3, a1
 addiu a0, s0, 0x100
 la a2, {hex(tokens)}
 jal {hex(parse)}
-addiu a3, s0, 0xa00
+addiu a3, s0, {hex(line)}
 move s2, zero
 move s3, v0
 report:
 addiu t0, s0, 0x100
-addiu t1, s0, 0xb00
+addiu t1, s0, {hex(end_offset)}
 wipe:
 sw zero, 0(t0)
 addiu t0, t0, 4
@@ -313,7 +317,8 @@ lw v1, 0x24(sp)
         checked_hook(i,site,status,0x10013000)
     old = 'MAXmade 7.0.6.MAX58 diagnostics'.encode('utf-16le')
     assert i.raw.count(old)==1
-    i.file_edit(i.raw.index(old),old.replace(b'8\0',b'9\0'),'MAX59 log header')
+    header = f'MAXmade 7.0.6.MAX{revision} diagnostics'.encode('utf-16le')
+    i.file_edit(i.raw.index(old),header,f'MAX{revision} log header')
 
 
 def finalize(i):
@@ -359,7 +364,7 @@ def finalize(i):
     return bytes(i.out)
 
 
-def patch_all(stage, root, work):
+def patch_all(stage, root, work, revision=59):
     report = {}
     outputs = {}
     for key,(location,pin) in FILES.items():
@@ -370,7 +375,7 @@ def patch_all(stage, root, work):
         assert i.p.get_data(location-i.base,len(i.body))==bytes(len(i.body))
         i.apis = {o:i.import_at(o) for o in ([516,517,168,170,553,535] if path.suffix=='.dll' else [516,517,23,25,27])}
         if path.suffix=='.dll':
-            worker(i,root,work)
+            worker(i,root,work,revision)
         elif path.name=='nngnavi.exe':
             clock_probe(i,True,0x63fe44,None,1100,'lookup')
             clock_probe(i,True,0x63ff74,None,1101,'dispatch')

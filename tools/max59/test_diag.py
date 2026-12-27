@@ -14,6 +14,8 @@ from diag import FILES, PATH, sha
 stage = Path(sys.argv[1])
 info = json.loads((stage/'diagnostics.json').read_bytes())
 folder = stage/'payload/upgrade'
+revision = (folder/'Storage Card/System/Version_Info.txt').read_text()
+limit = 3584 if revision == '7.0.6.MAX62' else 2048
 tests = []
 BASE, STACK, BUF, SHARED = 0x2000000, 0x200f000, 0x2003000, 0x2010000
 MASK = 0xffffffff
@@ -111,7 +113,7 @@ class Machine:
                 return self.ret(-1)
             return self.ret(47)
         elif k==170:
-            assert a==47 and c==2049
+            assert a==47 and c==limit+1
             if self.data is None:
                 self.err = 30
                 return self.ret(0)
@@ -127,7 +129,7 @@ class Machine:
 
     def start(self,pc,stop):
         self.set(29,STACK)
-        self.u.emu_start(pc,stop,count=500000)
+        self.u.emu_start(pc,stop,count=1500000)
         assert self.u.reg_read(UC_MIPS_REG_PC)==stop
         assert self.reg(29)==STACK
 
@@ -166,7 +168,7 @@ def worker():
     region = '[regional.time_timezone_sync]\n enabled = 0 ;disabled'
     for data,expected in [
         (stock.encode(),(0,1)),(2,(1,2)),(5,(1,5)),(None,(2,30)),
-        (b'A'*2049,(3,2049)),(b'X'*2048,(0,128)),(b'',(0,0)),
+        (b'A'*(limit+1),(3,limit+1)),(b'X'*limit,(0,128)),(b'',(0,0)),
         (b'\xff\xfeX',(0,256)),(b'[device]\ntype=bad',(0,3)),
         (b'[device]\ntype=lge_ulc\ntype=x',(0,67)),
         ((stock+override+region).encode('utf-16'),(0,41)),
@@ -180,7 +182,7 @@ def worker():
         m.call(0x10011e58,2)
         assert m.events[0]==(1099,*expected),(data,m.events[0])
         assert m.closed-before==int(type(data)!=int)
-        assert not any(m.u.mem_read(0x100cf100,0xa00))
+        assert not any(m.u.mem_read(0x100cf100,0xf00 if limit==3584 else 0xa00))
     tests.append('15 SYS.TXT fixtures including UTF-16LE, BOM, missing, denied, truncated, duplicate and override')
 
 
@@ -311,7 +313,7 @@ def transport():
     emit(1104,0,5)
     emit(1124,15+33*65536,18+33*65536)
     assert m.read(SHARED+12)==5
-    lines = ['MAXmade 7.0.6.MAX59 diagnostics','9\t2\t4\t0\t0\t0\tPRIVATE']
+    lines = [f'MAXmade {revision} diagnostics','9\t2\t4\t0\t0\t0\tPRIVATE']
     for slot in range(5):
         data = m.u.mem_read(SHARED+0x100+544*slot,544)
         assert not any(data[24:])

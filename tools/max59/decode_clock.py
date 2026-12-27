@@ -1,4 +1,4 @@
-"""Read MAX59 USB log files. Print clock fields only, never raw log messages."""
+"""Read MAX59 and MAX62 USB logs. Print clock fields only, never raw log messages."""
 from pathlib import Path
 import argparse
 
@@ -19,12 +19,12 @@ def describe(event,x,y):
     if event==1099:
         if x:
             if x==3:
-                return 'SYS.TXT exceeds 2048 bytes, skipped'
+                return f'SYS.TXT exceeds {y-1} bytes, diagnostic scan skipped'
             error = {2:'file missing',3:'directory missing',5:'access denied'}.get(y,'error')
             return f"SYS.TXT {('open' if x==1 else 'read')} failed ({error}, CE {y})"
         if y&256:
             return 'SYS.TXT unsupported encoding or embedded NUL'
-        device = ['absent','lge_ulc','other','other'][y&3]
+        device = ['absent','lge_ulc','android','other'][y&3]
         provider = ['inherited','Win32','empty','other'][(y>>2)&3]
         enabled = ['inherited','enabled','disabled','other'][(y>>4)&3]
         warnings = (' [duplicate key]' if y&64 else '')+(' [malformed or long line]' if y&128 else '')
@@ -88,4 +88,4 @@ if __name__=='__main__':
                 print(f'--- Log {count} ---')
                 print(*lines,sep='\n')
     if not count:
-        raise SystemExit('No MAX59 clock records found. Check Debugging, USB storage and log files.')
+        raise SystemExit('No clock records found. Check Debugging, USB storage and log files.')

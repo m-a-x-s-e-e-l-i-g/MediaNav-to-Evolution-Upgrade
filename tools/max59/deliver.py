@@ -5,14 +5,21 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from build import PIN, ROOT, SOURCE, SYS, REV, sha
+from build import PIN, ROOT, SOURCE, SYS, sha
 
 
-def deliver(stage, out):
+def deliver(stage, out, revision=59):
+    rev = f'7.0.6.MAX{revision}'
     reports = {name:json.loads((stage/f'{name}-verification.json').read_bytes())
                for name in ('diag','clock','source','worker','native','package')}
     pkg = reports['package']
-    assert pkg['content']==REV and pkg['baseline']==PIN and pkg['retained_members']==1915
+    assert pkg['content']==rev and pkg['baseline']==PIN
+    assert pkg['retained_members']==(1914 if revision==62 else 1915)
+    if revision == 62:
+        reports['profile'] = json.loads((stage/'profile-verification.json').read_bytes())
+        assert reports['profile']['passed']
+        assert reports['profile']['data_sha256']==sha(
+            (stage/'roundtrip/upgrade/Storage Card4/NNG/data.zip').read_bytes())
     assert pkg['header_crc_valid'] and pkg['member_crc_sizes_hashes_valid'] and pkg['pc_roundtrip']
     assert pkg['independent_cipher_headers']==1922
     assert all(reports[name]['passed'] for name in ('diag','clock','source','worker','native'))
@@ -26,14 +33,15 @@ def deliver(stage, out):
     assert sha((stage/'roundtrip'/SYS/'MaxVideo.exe').read_bytes())==lock['player_sha256']
     assert sha((prior.parent/'SnurkPlayer-source.zip').read_bytes())==lock['source_sha256']
     out.mkdir()
-    folder = out/f'maxmade-{REV}'
+    folder = out/f'maxmade-{rev}'
     folder.mkdir()
     for name in ('LICENSE','musl-COPYRIGHT','Zig-LICENSE','FFmpeg-LICENSE','THIRD-PARTY.txt',
                  'SnurkPlayer-source.txt','snurkplayer.lock.json'):
         shutil.copyfile(prior/name,folder/name)
     shutil.copyfile(prior.parent/'SnurkPlayer-source.zip',out/'SnurkPlayer-source.zip')
     shutil.copyfile(stage/'upgrade.lgu',folder/'upgrade.lgu')
-    shutil.copyfile(SOURCE/'TEST-PLAN.md',folder/'TEST-PLAN.md')
+    docs = SOURCE.parent/'max62' if revision == 62 else SOURCE
+    shutil.copyfile(docs/'TEST-PLAN.md',folder/'TEST-PLAN.md')
     (folder/'VERIFICATION.json').write_text(json.dumps(reports,indent=2)+'\n',encoding='utf-8')
     shutil.copyfile(SOURCE/'decode_clock.py',folder/'decode_clock.py')
     sums = ''.join(f'{sha(f.read_bytes())}  {f.name}\n' for f in sorted(folder.iterdir()))
@@ -54,5 +62,6 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('stage',type=Path)
     parser.add_argument('out',type=Path)
+    parser.add_argument('--revision',type=int,choices=(59,62),default=59)
     args = parser.parse_args()
-    deliver(args.stage,args.out)
+    deliver(args.stage,args.out,args.revision)

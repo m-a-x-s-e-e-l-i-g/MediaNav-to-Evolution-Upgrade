@@ -67,6 +67,9 @@ word profile(const byte *buf, word size, const byte *table, byte *line) {
         if (section == 1 && key == 4) {
             shift = 0;
             field = value == 7 ? 1 : 3;
+#if MAX_REVISION >= 62
+            if (value == 12) field = 2;  /* android */
+#endif
         } else if (section == 2 && key == 5) {
             shift = 2;
             field = value == 8 ? 1 : value == 9 ? 2 : 3;
