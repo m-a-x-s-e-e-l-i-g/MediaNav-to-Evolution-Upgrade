@@ -1,4 +1,4 @@
-"""Build and round-trip the MAX61 prerelease using stable MAX57."""
+"""Build and round-trip the MAX61 and MAX63 prereleases using stable MAX57."""
 import json
 import sys
 from pathlib import Path
@@ -14,7 +14,7 @@ SYS = "upgrade/Storage Card/System/"
 TOOLS = ROOT/"tools/vendor/lgu-favremod"
 
 
-def package(stage):
+def package(stage, version=REV):
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
     stage = stage.resolve()
@@ -28,7 +28,7 @@ def package(stage):
     for key in changed:
         path = stage/"payload"/key
         if key.endswith(".txt"):
-            assert path.read_bytes() == REV.encode("ascii")
+            assert path.read_bytes() == version.encode("ascii")
         else:
             p = pefile.PE(str(path))
             assert p.FILE_HEADER.Machine == 0x166 and p.OPTIONAL_HEADER.Subsystem == 9 and p.verify_checksum(), key
@@ -41,22 +41,24 @@ def package(stage):
     baseline = sha((BASE/"upgrade.lgu").read_bytes())
     assert baseline == "f40cf03907fa748fc885599cb8c9547f0c025e89afce30ae3fc27f60781dc668"
     container.verify_package(BASE/"upgrade.lgu", before, "7.0.6.MAX57")
-    container.run_pc_tool(writer, ["-p","m1",REV,stage/"payload",lgu], stage/"dir2lgu.log")
+    container.run_pc_tool(writer, ["-p","m1",version,stage/"payload",lgu], stage/"dir2lgu.log")
     container.run_pc_tool(extractor, [lgu,stage/"roundtrip"], stage/"lgu2dir.log")
     tree(stage/"roundtrip", after)
-    report = container.verify_package(lgu, after, REV)
+    report = container.verify_package(lgu, after, version)
     assert len(report.pop("members")) == 1922
     report.update(baseline=baseline, changed_members=changed, retained_members=1922-len(changed),
                   physical_tested=False, pc_roundtrip=True)
     write(stage/"package-verification.json", report)
-    print("Verified", REV, report["lgu_sha256"])
+    print("Verified", version, report["lgu_sha256"])
 
 
 if __name__ == "__main__":
     stage = Path(sys.argv[2])
+    revision = sys.argv[3] if len(sys.argv)>3 else "61"
+    assert revision in ("61","63")
     if sys.argv[1] == "build":
-        build(stage, "61")
+        build(stage, revision)
     elif sys.argv[1] == "package":
-        package(stage)
+        package(stage, "7.0.6.MAX"+revision)
     else:
         raise ValueError("Expected build or package")

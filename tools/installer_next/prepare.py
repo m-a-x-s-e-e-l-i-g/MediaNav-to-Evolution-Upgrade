@@ -23,7 +23,25 @@ def prepare(destination, revision):
             text = text.split("def build(out):")[0]
             text = change(text, "493,161,496]", "493,161,496,286,292,865]")
             text = change(text, "SLEEP, API_COUNT", "SLEEP, FINDWINDOW, WINDOWPID, POSTMSG, API_COUNT")
+            if revision == "63":
+                text = change(text, "292,865]", "292,865,1582]")
+                text = change(text, "POSTMSG, API_COUNT", "POSTMSG, SETPOWER, API_COUNT")
         elif name == "install_resume57.c":
+            if revision == "63":
+                anchor = "static U retry_dboot("
+                text = change(text, anchor, r'''static const W restart_used[]=L"\\Storage Card3\\MAX57-restart.used";
+static U restart_dboot(const W *path);
+''' + anchor)
+                text = change(text, "attempt>=60){remember(path,32);return 0;}", """attempt>=60){
+        if(restart_dboot(path))remember(path,32);
+        else remember(L"Automatic restart checks failed",23);
+        return 0;
+    }""")
+                anchor = "static U piece("
+                text = change(text, anchor, (HERE/"restart.c").read_text(encoding="utf-8") + "\n" + anchor)
+                text = change(text, "if(!had_receipt){for(U j=0;", """if(!had_receipt){
+        if(!delete_if_present(restart_used))return 0;
+        for(U j=0;""")
             # Keep even a bare/unknown/duplicate DBoot busy, but never send it a message.
             text = change(text, "*dboot_busy=1;", """
                 *dboot_busy=(!*dboot_busy && is_dboot(p.exe) && p.pid) ? p.pid : NONE;""")

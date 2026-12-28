@@ -1,8 +1,20 @@
 # Pending installation recovery for issue #111
 
-This is a candidate for a future installer. It cannot change a MAX57 transaction already in progress. Never substitute individual binaries into an interrupted installation. The installed worker verifies the recovery program and its own staged copy.
+These installers cannot change a MAX57 transaction already in progress. Never substitute individual binaries into an interrupted installation. The installed worker verifies the recovery program and its own staged copy.
 
-## What changes
+## MAX63 automatic restart
+
+MAX63 adds one automatic restart attempt before the MAX61 fallback. It uses the same stable MAX57 payload and excludes the separate MAX62 clock experiment. Only the final DBoot replacement timeout (phase 2) or a persistent DBoot sharing violation during verification (phase 3) enters this path. Transient locks still have 15 seconds to clear.
+
+The worker checks the latest journal slot, pending receipt, internal stage, boot files, free space and updater state. It verifies the staged DBoot and the phase 2 temporary file. In phase 3 it rewinds a partial DBoot verification to block zero. It writes, flushes and reads back MAX63-restart.used before calling the named Windows CE Reboot state via COREDLL ordinal 1582 with zero flags. It keeps the parent waiting and never requests a forced or cold reboot.
+
+MAXboot.flag must be present and StartWinCE absent. On restart the existing ROM path launches Recovery.exe, which sees MXV63-repair.pending and starts InstallResume.exe with -MAX63Resume. A new transaction clears the restart token before creating its pending receipt. An existing token, even a torn one, prevents a second request. If CE refuses or returns without rebooting, the normal timeout fallback applies. Failed restart prerequisites pause installation.
+
+    ./tools/installer_next/check.ps1 -Workspace <workspace> -Stage max63-issue111-01 -Release63 -PriorDelivery <max57-stable-delivery> -Output <new-delivery-directory>
+
+The restart tests execute the MIPS worker with simulated CE calls, stop at the reboot request and run the ROM recovery path and new worker session against retained files. Hardware testing must still establish whether the power manager accepts the request and whether storage and startup behave as simulated.
+
+## MAX61 behavior
 
 - In the recovery menu, NO starts ROM Explorer directly during an installation or when the old MD DBoot was retained. If Explorer cannot start, the menu remains available. Other boots still use the normal DBoot desktop path for CE setup and shortcuts.
 - During replacement, the worker verifies the new temporary file first. After 20 polling intervals it can post one WM_CLOSE to a single full-path DBoot process. The installed file must match the reviewed 40,960-byte 7.0.5 MD image, and the window class, title and owner PID must match. A bare process name, duplicate, different file or failed read disables the request.
@@ -11,7 +23,7 @@ This is a candidate for a future installer. It cannot change a MAX57 transaction
 
 ## Skipping replacement
 
-After the 15-second replacement timeout, the worker offers to keep DBoot only if it can read and verify the original 7.0.5 MD executable. The default NO pauses with the temporary file, journal and pending receipt intact. YES finishes the update with the old DBoot. The next startup will continue to use that version. This choice does not schedule another replacement attempt.
+When the replacement timeout reaches the fallback, the worker offers to keep DBoot only if it can read and verify the original 7.0.5 MD executable. The default NO pauses with the temporary file, journal and pending receipt intact. YES finishes the update with the old DBoot. The next startup will continue to use that version. This choice does not schedule another replacement attempt.
 
 The worker checks the old image again after the prompt, saves a package-specific choice on Storage Card3, then removes only the temporary candidate. It rechecks the old image during verification and before publishing the version. Every other target retains its normal verification requirements. The choice survives a restart and is cleared before a fresh transaction. The completion log records which DBoot was kept.
 

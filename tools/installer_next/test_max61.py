@@ -13,7 +13,7 @@ from package_max16 import write
 
 
 def check(stage, case):
-    assert REV == "MAX61"
+    assert REV in ("MAX61", "MAX63")
     if case == "md":
         captured = io.StringIO()
         with contextlib.redirect_stdout(captured):
@@ -38,22 +38,34 @@ def check(stage, case):
             if key.startswith(norm(STAGE)+"\\") or key in map(norm,(NK,ENGINE,RECOVERY,UPDATER)) or (
                 key.startswith(("\\storage card2\\","\\storage card3\\")) and key != norm(CE)):
                 files[key] = data
-        w = Migration(stage,files,dirs)
-        w.processes.append(DBOOT)
-        w.behavior = "ignored"
-        w.skip_answer = 6
-        assert w.run(timeout=600) == 0, w.messages
-        assert w.posts == w.offers == int(case=="705md")
+        auto = REV == "MAX63" and case == "705md"
+        if auto:
+            from test_restart import Restart, reboot, resume, USED
+            files[USED] = b"stale token from a prior completed transaction"
+            w = Restart(stage,files,dirs)
+            w.processes.append(DBOOT)
+            w.behavior = "ignored"
+            reboot(w)
+            assert w.posts == 1
+            w = resume(stage,w)
+        else:
+            w = Migration(stage,files,dirs)
+            w.processes.append(DBOOT)
+            w.behavior = "ignored"
+            w.skip_answer = 6
+            assert w.run(timeout=600) == 0, w.messages
+            assert w.posts == w.offers == int(case=="705md")
         assert norm(COMPLETE) in w.files and norm(PENDING) not in w.files and not w.terminated
-        assert (KEEP in w.files) == (case=="705md")
-        assert ("delete",norm(DBOOT)) not in w.events
+        assert (KEEP in w.files) == (case=="705md" and not auto)
+        assert (("delete",norm(DBOOT)) in w.events) == auto
         for row in rows:
             key = norm("\\"+row["path"].removeprefix("upgrade/").replace("/","\\"))
             if key == norm(r"\firmware.hex"):
                 continue
-            assert sha(w.files[key]) == sha(files[key] if key==norm(DBOOT) else staged[norm(STAGE)+key]), key
+            assert sha(w.files[key]) == sha(files[key] if key==norm(DBOOT) and not auto else staged[norm(STAGE)+key]), key
         checks = [f"{case} application set ({prior_count} files before handoff), active DBoot, "
-                  + ("explicit verified skip" if case=="705md" else "identical DBoot, no prompt")
+                  + ("automatic reboot and resume, no touch" if auto else
+                     "explicit verified skip" if case=="705md" else "identical DBoot, no prompt")
                   + ", all installed targets checked"]
     write(stage/(case+"-verification.json"), dict(passed=True,cases=len(checks),checks=checks,
           worker_sha256=sha((stage/"roundtrip/upgrade/Storage Card/InstallResume.exe").read_bytes()).hex(),

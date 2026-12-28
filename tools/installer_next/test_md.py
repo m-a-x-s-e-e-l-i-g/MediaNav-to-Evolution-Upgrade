@@ -12,8 +12,9 @@ from verify_installer57 import (BOOT, CE, COMPLETE, ENGINE, NK, PENDING, RECOVER
                                 SCAN, SLOTS, STAGE, UPDATER, VERSION, inputs, norm, sha)
 from verify_installer57_native import Menu
 
-REV = "MAX61" if "MXV61-repair.pending" in PENDING else "MAXT1"
+REV = "MAX"+PENDING.split("MXV")[-1][:2]
 KEEP = norm(rf"\Storage Card3\{REV}-keep-md.bin")
+USED = norm(rf"\Storage Card3\{REV}-restart.used")
 
 
 class Migration(BootWorker):
@@ -27,7 +28,8 @@ class Migration(BootWorker):
         if dll == "coredll.dll":
             if ordinal == 858 and self.reg(7) == 0x40134:
                 prompt = self.text(self.reg(5))
-                assert self.elapsed == 15000 and "Skip replacing it?" in prompt
+                assert self.elapsed == (25000 if getattr(self,"power_result",None)==0 else 15000)
+                assert "Skip replacing it?" in prompt
                 assert "7.0.5 MD" in prompt and "NO: Pause" in prompt
                 self.offers += 1
                 if self.behavior == "changed during prompt":
@@ -56,7 +58,7 @@ def verify(stage):
     assert files[norm(NK)] == (rom/"NK.bin").read_bytes()
     for path, folder in [(ENGINE, "engine"), (RECOVERY, "menu")]:
         assert files[norm(path)] == (stage/folder/"fixture/MAX56Repair.exe").read_bytes()
-    if REV == "MAX61":
+    if REV != "MAXT1":
         system = stage/"roundtrip/upgrade/Storage Card"
         for key in (NK, ENGINE, RECOVERY, UPDATER, DBOOT, VERSION):
             # The live version in inputs() intentionally represents the prior installation.
@@ -79,6 +81,9 @@ def verify(stage):
 
     def final_item(pass_number=0, binary=old, processes=(DBOOT,)):
         state = dict(files)
+        if REV == "MAX63":
+            # Run the MAX61 fallback tests after the single restart allowance.
+            state[USED] = package
         state[db] = binary
         j = struct.pack("<5I", 0x59333031, 1, pass_number, 1920, 0) + sha(package)
         state[norm(SLOTS[1])] = j + sha(j)
