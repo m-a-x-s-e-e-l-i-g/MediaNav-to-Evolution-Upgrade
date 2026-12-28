@@ -44,7 +44,7 @@ def rebuild(bundle, zig):
     return env
 
 
-def build_media(stage, zig, locked=None, cache=None):
+def build_media(stage, zig, locked=None, cache=None, *, vorbis=False):
     """Resolve exactly once, then use an isolated process for the release's Python modules."""
     bundle = stage/"snurkplayer"
     require(not cache or locked, "Offline mode needs a SnurkPlayer lock")
@@ -53,13 +53,22 @@ def build_media(stage, zig, locked=None, cache=None):
     env = rebuild(bundle, zig)
     usb = stage/"usb"
     usb.mkdir()
-    subprocess.run([sys.executable, "-B", HERE/"audio65.py", usb, "--dll-only"],
-                   env=env, check=True)
+    args = [sys.executable, "-B", HERE/"audio65.py", usb, "--dll-only"]
+    if vorbis:
+        args.append("--vorbis")
+    subprocess.run(args, env=env, check=True)
     audio = usb/"MaxAudio.dll"
     require(sha(audio.read_bytes()) == json.loads((usb/"player.json").read_bytes())["sha"],
             "Audio adapter hash mismatch")
     record = dict(version=lock["version"], commit=lock["commit"], source_sha256=lock["source_sha256"],
                   video_sha256=lock["player_sha256"], audio_sha256=sha(audio.read_bytes()))
+    if vorbis:
+        if __package__:
+            from .vorbis_build import SOURCES
+        else:
+            from vorbis_build import SOURCES
+        record["vorbis_sources"] = SOURCES
+        record["vorbis_licenses_sha256"] = sha((usb/"Xiph-LICENSES.txt").read_bytes())
     (stage/"media-build.json").write_text(json.dumps(record, indent=2)+"\n", encoding="utf-8")
 
 

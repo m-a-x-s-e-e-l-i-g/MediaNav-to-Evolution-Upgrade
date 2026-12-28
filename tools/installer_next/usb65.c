@@ -20,7 +20,7 @@ int ff_send(U,B*,U,long long);
 int ff_audio(short*,U,U);
 U entry(void){return 1;}
 
-enum {MP3=1,WMA,FLAC,ADTS,M4A};
+enum {MP3=1,WMA,FLAC,ADTS,M4A,VORBIS};
 static U format(const W *s){
     if(!s)return 0;
     U n=0;
@@ -33,6 +33,9 @@ static U format(const W *s){
         if(tail==0x776d61)return WMA;
         if(tail==0x616163)return ADTS;
         if(tail==0x6d3461)return M4A;
+#ifdef MAX_VORBIS
+        if(tail==0x6f6767 || tail==0x6f6761)return VORBIS;
+#endif
     }
     return p[-1]=='.' && (*p|32)=='f' && (p[1]|32)=='l' &&
            (p[2]|32)=='a' && (p[3]|32)=='c' ? FLAC : 0;
@@ -130,6 +133,16 @@ typedef struct {
 } Track;
 static Track t;
 static volatile U quit;
+#ifdef MAX_VORBIS
+U usbRead(void *file,U pos,B *dst,U n){
+    return (file!=&t.file || !quit) && readAt(file,pos,dst,n);
+}
+int openVorbis(void *,U,U *,U *,U *);
+int seekVorbis(U,U);
+int decodeVorbis(short *);
+void closeVorbis(void);
+void vorbisTags(void *,U,B *);
+#endif
 static U aac(U index,U channels){
     const U rates[]={96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000};
     if(index<3 || index>=12 || !channels || channels>2)return 0;

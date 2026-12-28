@@ -52,7 +52,7 @@ def manager(raw):
     return data, info
 
 
-def backend(out):
+def backend(out, vorbis=False):
     out.mkdir(exist_ok=True)
     sys.path.insert(0, str(PLAYER/"src"))
     import build_player as sp
@@ -67,6 +67,10 @@ def backend(out):
     libs = "libavcodec.a libavutil.a libm-ce.a libcompiler_rt.a".split()
     for f in objects + libs:
         shutil.copyfile(src/f, out/f)
+    if vorbis:
+        from vorbis_build import compile_vorbis
+        objects.extend(compile_vorbis(out, zig, flags))
+        flags.append("-DMAX_VORBIS")
     wraps = inspect.getsource(sp.link).split("wraps='")[1].split("'")[0].split()
     subprocess.run([zig, "cc", *flags, "-c", HERE/"usb65.c", "-o", "audio.o"], cwd=out, check=True)
     prefix = ["wsl","-d","Ubuntu","--"] if os.name=="nt" else []
@@ -100,4 +104,4 @@ if __name__ == "__main__":
     if "--dll-only" not in sys.argv:
         raw = (ROOT/"build/max57-stable-video-01/roundtrip/upgrade/Storage Card/System/MgrUSB.exe").read_bytes()
         (out/"MgrUSB.exe").write_bytes(manager(raw)[0])
-    print("MaxAudio.dll", sha(backend(out)))
+    print("MaxAudio.dll", sha(backend(out, vorbis="--vorbis" in sys.argv)))

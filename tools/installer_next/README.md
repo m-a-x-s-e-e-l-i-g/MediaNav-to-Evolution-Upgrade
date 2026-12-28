@@ -6,13 +6,21 @@ Run the following command from the repository root in the Windows maintainer wor
 
     ./tools/installer_next/check.ps1 -Workspace <workspace> -Stage media-66-01 -Revision 66 -Output <new-delivery-directory>
 
-The current build needs the MAX57 base, the MAX64 migration fixture, authenticated GitHub CLI access, Ubuntu under WSL with the SnurkPlayer build dependencies, and the workspace Zig 0.13.0 compiler. The original `-Release65` switch remains available. MAX61, MAX63 and MAX64 are historical installer builds with the original MAX57 video-only payload.
+The current build needs the MAX57 base, MAX64 and MAX65 migration fixtures, authenticated GitHub CLI access, Ubuntu under WSL with the SnurkPlayer build dependencies, and the workspace Zig 0.13.0 compiler. The original `-Release65` switch remains available. MAX61, MAX63 and MAX64 are historical installer builds with the original MAX57 video-only payload.
 
 Each current build selects [one stable SnurkPlayer release](../../docs/snurkplayer.md#new-maxmade-builds) for video and native USB audio. The builder ignores local SnurkPlayer checkouts and previous decoder objects. Build logs are under `build/<stage>/snurkplayer/decoder-build.log`. Packaging checks the selected binaries in the extracted LGU. Delivery checks the matching sources and license notices and includes both hashes in the verification report.
 
 To reproduce a past media build, pass `-PlayerLock <path-to-snurkplayer.lock.json>`. Add `-PlayerCache <directory>` for offline use with the original `SnurkPlayer-wince-mips.zip` and `SnurkPlayer-source.zip`. Only use these options for a deliberate replay. The cache is never a fallback for failed release lookup. Use the corresponding MAXmade source revision for historical builds.
 
     python tools/test_snurkplayer.py
+
+## MAX66 and later • Ogg Vorbis
+
+The native USB scanner recognizes `.ogg` and `.oga`. MaxAudio uses [Tremor and libogg](vorbis/README.md) for a single Vorbis stream at 8–48 kHz in mono or stereo. Other codecs inside Ogg, including Opus, are unsupported. The stable SnurkPlayer selection still runs for every new build. The separate Xiph archives, their hashes and their license texts accompany the adapter.
+
+Generate a music-only test stick with the following command and extract the resulting ZIP to the root of a FAT32 drive. The two tracks contain low-level synthetic noise with separate left, right, both and mono segments. See the [MAX66 test plan](../../releases/7.0.6.MAX66/TEST-PLAN.md) for the in-car checks.
+
+    python tools/installer_next/vorbis_samples.py MAX66-USB-Vorbis-tests
 
 ## MAX64 audio and automatic restart
 

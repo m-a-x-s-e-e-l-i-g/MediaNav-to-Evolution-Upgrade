@@ -67,6 +67,9 @@ static U locateFlac(U target){
 static U beginDecode(U target){
     ff_close();
     if(target>=t.total)target=0;
+#ifdef MAX_VORBIS
+    if(t.kind==VORBIS)return seekVorbis(target,t.total);
+#endif
     if(t.kind==FLAC)return locateFlac(target) && ff_open(1,"flac",t.extra,34);
     target+=t.trim;
     t.index=target/1024;
@@ -76,6 +79,9 @@ static U beginDecode(U target){
 }
 static short pcm[32768];
 static int decode(void){
+#ifdef MAX_VORBIS
+    if(t.kind==VORBIS)return decodeVorbis(pcm);
+#endif
     File *f=&t.file;
     U n=0,expected=1024,take;
     if(t.kind==FLAC){

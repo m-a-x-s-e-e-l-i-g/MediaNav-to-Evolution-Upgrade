@@ -2,10 +2,7 @@
 static U little(File *f,U p){
     return __builtin_bswap32(word(f,p));
 }
-static void textTag(File *f,B *obj,U field,U start,U n){
-    B b[1024];
-    if(n>sizeof(b))n=sizeof(b);
-    if(!readAt(f,start,b,n))return;
+static void textBytes(B *obj,U field,const B *b,U n){
     W *dest=(W*)(obj+field*520);
     U at=0;
     for(U i=0;i<n && b[i] && at<259;){
@@ -36,6 +33,56 @@ static void textTag(File *f,B *obj,U field,U start,U n){
         memcpy(raw,b,n);raw[n]=0;
     }
 }
+static void textTag(File *f,B *obj,U field,U start,U n){
+    B b[1024];
+    if(n>sizeof(b))n=sizeof(b);
+    if(readAt(f,start,b,n))textBytes(obj,field,b,n);
+}
+#ifdef MAX_VORBIS
+/* Decode METADATA_BLOCK_PICTURE in libogg's temporary packet. */
+static void commentPicture(B *obj,B *data,U n){
+    B *dst=*(B**)(obj+0xe44);
+    if(!dst || *(U*)(obj+0xc34) || !n || n%4)return;
+    U bits=0,value=0,bytes=0;
+    for(U i=0;i<n;i++){
+        U c=data[i],digit;
+        if(c>='A' && c<='Z')digit=c-'A';
+        else if(c>='a' && c<='z')digit=c-'a'+26;
+        else if(c>='0' && c<='9')digit=c-'0'+52;
+        else if(c=='+')digit=62;
+        else if(c=='/')digit=63;
+        else if(c=='=' && (i==n-1 || (i==n-2 && data[i+1]=='=')))break;
+        else return;
+        value=(value<<6)|digit;
+        bits+=6;
+        if(bits>=8){bits-=8;data[bytes++]=value>>bits;}
+    }
+    if(bytes<40 || be(data)!=3)return;
+    U mime=be(data+4);
+    if(mime>bytes-40)return;
+    U description=be(data+8+mime);
+    if(description>bytes-40-mime)return;
+    U start=32+mime+description,size=bytes-start;
+    U sig=be(data+start);
+    if(size>8*1024*1024 || be(data+start-4)!=size ||
+       ((sig>>8)!=0xffd8ff && sig!=0x89504e47))return;
+    memcpy(dst,data+start,size);
+    *(U*)(obj+0xc34)=size;
+    *(U*)(obj+0xe40)|=8;
+}
+void usbComment(B *obj,B *b,U n){
+    const char *names[]={"artist=","album=","title=","genre=","metadata_block_picture="};
+    for(U k=0;k<5;k++){
+        U i=0;
+        while(i<n && names[k][i] && (b[i]|32)==((U)names[k][i]|32))i++;
+        if(!names[k][i] && n>i){
+            if(k==4)commentPicture(obj,b+i,n-i);
+            else textBytes(obj,k,b+i,n-i);
+            return;
+        }
+    }
+}
+#endif
 static void artwork(File *f,B *obj,U p,U n){
     B *dst=*(B**)(obj+0xe44);
     if(!dst || n<8 || n>8*1024*1024 || *(U*)(obj+0xc34))return;
@@ -106,10 +153,14 @@ static void m4aTags(File *f,B *obj){
 }
 U readTags(B *obj,const W *path,U arg,U (*original)(B*,const W*,U)){
     U kind=format(path);
-    if(kind!=FLAC && kind!=M4A)return original(obj,path,arg);
+    if(kind!=FLAC && kind!=M4A && kind!=VORBIS)return original(obj,path,arg);
     File *f=malloc(sizeof(File));
     if(f && openFile(f,path)){
-        if(kind==FLAC)flacTags(f,obj);else m4aTags(f,obj);
+        if(kind==FLAC)flacTags(f,obj);
+        else if(kind==M4A)m4aTags(f,obj);
+#ifdef MAX_VORBIS
+        else vorbisTags(f,f->size,obj);
+#endif
         closeHandle(f->fd);
     }
     free(f);

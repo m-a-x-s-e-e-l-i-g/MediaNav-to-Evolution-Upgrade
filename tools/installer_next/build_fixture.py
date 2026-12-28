@@ -25,7 +25,7 @@ def build(stage, revision="T1", *, locked=None, cache=None):
     prepare(source, revision)
     if has_media(revision):
         zig = ROOT/"tools/vendor/zig-windows-x86_64-0.13.0/zig.exe"
-        stable_player.build_media(stage, zig, locked, cache)
+        stable_player.build_media(stage, zig, locked, cache, vorbis=revision=="T1" or int(revision)>=66)
     elif locked or cache:
         raise ValueError("Legacy installer reproductions use the original MAX57 player")
     sys.path.insert(0, str(source))

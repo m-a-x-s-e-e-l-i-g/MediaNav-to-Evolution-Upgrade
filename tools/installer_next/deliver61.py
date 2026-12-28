@@ -22,6 +22,8 @@ def deliver(stage, out, prior, revision="61"):
     scenarios = ("md","705md","max57") + (("restart",) if int(revision) >= 63 else ())
     if media:
         scenarios += ("max64",)
+    if int(revision)>=66:
+        scenarios += ("max65",)
     suites = ("worker","native",*scenarios) + (("audio",) if micom else ())
     if media:
         suites += ("usb",)
@@ -36,6 +38,11 @@ def deliver(stage, out, prior, revision="61"):
     assert pkg["independent_cipher_headers"] == 1922 + media
     if media:
         assert stable_player.verify_bundle(stage, stage/"roundtrip"/SYS) == pkg["media"]
+        if int(revision)>=66:
+            from vorbis_build import SOURCES, archives
+            assert reports["usb"]["vorbis"] and pkg["media"]["vorbis_sources"]==SOURCES
+            licenses = stage/"usb/Xiph-LICENSES.txt"
+            assert sha(licenses.read_bytes())==pkg["media"]["vorbis_licenses_sha256"]
         for name in ("MgrUSB.exe","MaxAudio.dll"):
             assert reports["usb"]["hashes"][name]==sha((stage/"roundtrip"/SYS/name).read_bytes())
     assert sha((stage/"upgrade.lgu").read_bytes()) == pkg["lgu_sha256"]
@@ -59,6 +66,8 @@ def deliver(stage, out, prior, revision="61"):
     folder.mkdir()
     if media:
         stable_player.copy_notices(stage/'snurkplayer', folder)
+        if int(revision)>=66:
+            shutil.copyfile(licenses, folder/licenses.name)
     else:
         for name in ('LICENSE','musl-COPYRIGHT','Zig-LICENSE','FFmpeg-LICENSE','THIRD-PARTY.txt',
                      'SnurkPlayer-source.txt','snurkplayer.lock.json'):
@@ -73,6 +82,12 @@ def deliver(stage, out, prior, revision="61"):
             for name in ("LICENSE","snurkplayer.lock.json","THIRD-PARTY.txt","TEST-PLAN.md"):
                 z.write(folder/name,name)
             z.write(out/"SnurkPlayer-source.zip","SnurkPlayer-source.zip")
+            if int(revision)>=66:
+                for name in ("vorbis_build.py","vorbis66.c","vorbis_samples.py","vorbis/README.md"):
+                    z.write(Path(__file__).parent/name,name)
+                for path in archives():
+                    z.write(path,"vorbis/"+path.name)
+                z.write(licenses,licenses.name)
         with zipfile.ZipFile(out/"MaxAudio-source.zip") as z:
             assert z.testzip() is None
     (folder/'VERIFICATION.json').write_text(json.dumps(reports,indent=2)+'\n',encoding='utf-8')

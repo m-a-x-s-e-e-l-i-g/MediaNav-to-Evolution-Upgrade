@@ -140,11 +140,14 @@ class MediaBuildTests(unittest.TestCase):
             self.assertEqual((src/"src/version").read_text(), json.loads((src.parent/s.LOCK).read_text())["version"])
             shutil.copyfile(src.parent/"SnurkPlayer.exe", src/"build/out/SnurkPlayer.exe")
         else:
-            self.assertEqual(cmd[-1], "--dll-only")
+            output = cmd[cmd.index("--dll-only")-1]
             source = Path(kwargs["env"]["SNURKPLAYER"])
             data = (source/"src/version").read_bytes()
-            (cmd[-2]/"MaxAudio.dll").write_bytes(data)
-            (cmd[-2]/"player.json").write_text(json.dumps(dict(sha=s.sha(data))))
+            if "--vorbis" in cmd:
+                data += b" Vorbis"
+                (output/"Xiph-LICENSES.txt").write_bytes(b"Xiph")
+            (output/"MaxAudio.dll").write_bytes(data)
+            (output/"player.json").write_text(json.dumps(dict(sha=s.sha(data))))
 
     def build(self, name, **options):
         stage = self.root/name
@@ -159,6 +162,18 @@ class MediaBuildTests(unittest.TestCase):
         media.install(stage, system)
         media.verify_bundle(stage, system)
         return stage
+
+    def test_vorbis_build_keeps_player_selection_and_pins_xiph_sources(self):
+        from installer_next import vorbis_build
+        self.publish("v1.0.0")
+        stage = self.build("vorbis", vorbis=True)
+        record = media.verify_bundle(stage, stage/"system")
+        self.assertEqual(record["version"], "v1.0.0")
+        self.assertEqual(record["audio_sha256"], s.sha(b"v1.0.0 Vorbis"))
+        self.assertEqual(record["vorbis_licenses_sha256"], s.sha(b"Xiph"))
+        self.assertEqual(record["vorbis_sources"],
+                         {p.name:s.sha(p.read_bytes()) for p in vorbis_build.archives()})
+        self.assertEqual(len(record["vorbis_sources"]), 2)
 
     def test_latest_for_both_and_locked_replay(self):
         self.publish("v1.0.0")

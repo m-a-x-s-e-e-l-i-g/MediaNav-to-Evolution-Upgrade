@@ -45,12 +45,18 @@ static void notify(U code){
     exchange(&event,code);
     API(47,U(*)(U,U,U,U))(window,0x8001,0,0);
 }
+static U readTrack(File *f){
+#ifdef MAX_VORBIS
+    if(t.kind==VORBIS)return openVorbis(f,f->size,&t.rate,&t.channels,&t.total);
+#endif
+    return t.kind==FLAC?flac(f):t.kind==ADTS?adts(f):mp4(f);
+}
 static U worker(U ignored){
     (void)ignored;
     File *f=&t.file;
     U opened=openFile(f,pathCopy);
     int pending=0;
-    if(!opened || !(t.kind==FLAC?flac(f):t.kind==ADTS?adts(f):mp4(f)) ||
+    if(!opened || !readTrack(f) ||
        !beginDecode(0) || (pending=decode())<=0)goto done;
     WaveFmt fmt={1,t.channels,t.rate,t.rate*2*t.channels,t.channels*2,16,0};
     if(quit || API(17,U(*)(U*,U,WaveFmt*,U,U,U))(&wave,~0u,&fmt,0,0,0)){
@@ -89,6 +95,9 @@ error:
     if(!quit)notify(3);
 done:
     if(wave && flush() && !waveOp(22))wave=0;
+#ifdef MAX_VORBIS
+    if(t.kind==VORBIS)closeVorbis();
+#endif
     ff_close();
     if(opened)closeHandle(f->fd);
     free(t.offset);t.offset=0;

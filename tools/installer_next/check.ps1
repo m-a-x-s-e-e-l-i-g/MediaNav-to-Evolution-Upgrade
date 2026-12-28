@@ -46,6 +46,7 @@ try {
         if ($version -ge 65) {
             Invoke-InstallerTest "$PSScriptRoot/test_usb65.py" "$out/usb"
             Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out max64
+            if ($version -ge 66) { Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out max65 }
         }
         if ($version -ge 64) { Invoke-InstallerTest "$PSScriptRoot/test_audio64.py" $out }
         if ($version -ge 63) { Invoke-InstallerTest "$PSScriptRoot/test_restart.py" $out }

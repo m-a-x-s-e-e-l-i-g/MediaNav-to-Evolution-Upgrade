@@ -23,7 +23,8 @@ def check(stage, case):
     else:
         source = {"705md": ROOT/"extracted/705md/upgrade",
                   "max57": ROOT/"build/max57-stable-video-01/roundtrip/upgrade",
-                  "max64": ROOT/"build/max64-issue10-02/roundtrip/upgrade"}[case]
+                  "max64": ROOT/"build/max64-issue10-02/roundtrip/upgrade",
+                  "max65": ROOT/"build/max65-issue84-01/roundtrip/upgrade"}[case]
         files = {norm("\\"+p.relative_to(source).as_posix().replace("/","\\")):p.read_bytes()
                  for p in source.rglob("*") if p.is_file()}
         assert files[norm(VERSION)] == (b"7.0.5.MD" if case == "705md" else b"7.0.6."+case.upper().encode())
