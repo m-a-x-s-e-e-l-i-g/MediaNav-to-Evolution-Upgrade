@@ -1,10 +1,10 @@
 param([Parameter(Mandatory=$true)][string]$Workspace,
       [Parameter(Mandatory=$true)][string]$Stage,
-      [switch]$Release61, [switch]$Release63, [string]$PriorDelivery, [string]$Output)
+      [switch]$Release61, [switch]$Release63, [switch]$Release64, [string]$PriorDelivery, [string]$Output)
 $ErrorActionPreference = 'Stop'
 if ($Stage -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Use a fresh build directory name' }
-if ($Release61 -and $Release63) { throw 'Choose one installer revision' }
-$revision = if ($Release63) { '63' } elseif ($Release61) { '61' }
+if (([int]$Release61 + [int]$Release63 + [int]$Release64) -gt 1) { throw 'Choose one installer revision' }
+$revision = if ($Release64) { '64' } elseif ($Release63) { '63' } elseif ($Release61) { '61' }
 if ($revision) {
     if (!$PriorDelivery -or !$Output) { throw 'Provide -PriorDelivery and -Output for release builds' }
     $priorFolder = (Resolve-Path -LiteralPath (Join-Path $PriorDelivery 'maxmade-7.0.6.MAX57')).Path
@@ -32,7 +32,8 @@ try {
     $env:PYTHONPATH = "$out/src;$env:PYTHONPATH"
     Invoke-InstallerTest "$out/src/verify_installer57_native.py" --stage $out
     if ($revision) {
-        if ($Release63) { Invoke-InstallerTest "$PSScriptRoot/test_restart.py" $out }
+        if ($Release64) { Invoke-InstallerTest "$PSScriptRoot/test_audio64.py" $out }
+        if ($Release63 -or $Release64) { Invoke-InstallerTest "$PSScriptRoot/test_restart.py" $out }
         foreach ($case in 'md','705md','max57') {
             Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out $case
         }

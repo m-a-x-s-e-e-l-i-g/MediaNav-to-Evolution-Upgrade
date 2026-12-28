@@ -12,14 +12,17 @@ PIN = "f40cf03907fa748fc885599cb8c9547f0c025e89afce30ae3fc27f60781dc668"
 def deliver(stage, out, prior, revision="61"):
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
-    assert revision in ("61","63")
+    assert revision in ("61","63","64")
     version = "7.0.6.MAX"+revision
     source = Path(__file__).resolve().parents[2]/"releases"/version
-    scenarios = ("md","705md","max57") + (("restart",) if revision=="63" else ())
-    suites = ("worker","native",*scenarios)
+    scenarios = ("md","705md","max57") + (("restart",) if revision in ("63","64") else ())
+    suites = ("worker","native",*scenarios) + (("audio",) if revision=="64" else ())
     reports = {key:json.loads((stage/f"{key}-verification.json").read_bytes()) for key in (*suites,"package")}
     pkg = reports["package"]
-    assert pkg["content"] == version and pkg["baseline"] == PIN and pkg["retained_members"] == 1917
+    assert pkg["content"] == version and pkg["baseline"] == PIN
+    assert pkg["retained_members"] == (1916 if revision=="64" else 1917)
+    if revision=="64":
+        assert reports["audio"]["micom_sha256"] == sha((stage/"roundtrip"/SYS/"MicomManager.exe").read_bytes())
     assert pkg["header_crc_valid"] and pkg["member_crc_sizes_hashes_valid"] and pkg["pc_roundtrip"]
     assert pkg["independent_cipher_headers"] == 1922
     assert sha((stage/"upgrade.lgu").read_bytes()) == pkg["lgu_sha256"]
@@ -60,6 +63,6 @@ if __name__=='__main__':
     parser.add_argument('stage',type=Path)
     parser.add_argument('out',type=Path)
     parser.add_argument('prior',type=Path)
-    parser.add_argument('revision',nargs='?',choices=('61','63'),default='61')
+    parser.add_argument('revision',nargs='?',choices=('61','63','64'),default='61')
     args = parser.parse_args()
     deliver(args.stage,args.out,args.prior,args.revision)

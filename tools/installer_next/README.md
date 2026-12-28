@@ -1,4 +1,26 @@
-# Pending installation recovery for issue #111
+# Installation recovery and audio startup tests
+
+## MAX64 audio and automatic restart
+
+MAX64 combines the MAX63 recovery changes with an audio change in MicomManager.exe. Use the same workspace and dependencies as MAX63, including the original 7.0.5 MD image and the existing MAX24 diagnostic builder. The builder first reproduces the pinned MAX57 MicomManager byte for byte.
+
+    ./tools/installer_next/check.ps1 -Workspace <workspace> -Stage max64-issue10-02 -Release64 -PriorDelivery <max57-stable-delivery> -Output <new-delivery-directory>
+
+The original setters update the saved settings and UI mirror before calling SendCommandEx at 0x15158. After three 100 ms event waits the caller can continue without confirmation. MAX64 monitors only the five setter calls and the existing one-second window timer at 0x25fd4. The timer sends the original manager 1 command 0xff first. A successful wait permits one additional manager 5 command per eligible tick. The first successful tick arms the five controls once per MicomManager process, the next tick delays sending, and the next five eligible ticks send them. A failed replay can use one more send group after a pause. A later failed menu command queues one delayed send for that control.
+
+Each delayed send checks the current saved value against the UI copy and the native range 123–133. It sends directly from a temporary byte, without calling a setter or persisting a preference. Audio edits, the diagnostic centering interval and command test mode suspend replay. The code uses the existing module 4 diagnostic interface when enabled.
+
+| Control | MICOM command | Original send failure | Delayed result |
+|---|---|---|---|
+| Balance | 0x20 | 410 | 420 |
+| Fader | 0x21 | 411 | 421 |
+| Bass | 0x22 | 412 | 422 |
+| Midrange | 0x23 | 413 | 423 |
+| Treble | 0x24 | 414 | 424 |
+
+Result 0 means no successful wait, 1 means the native wait succeeded and 2 means invalid or inconsistent values prevented a delayed send. A successful event wait cannot confirm the physical speaker output. The tests execute the MIPS timer handler and preference paths with simulated CE functions and transport. See the [MAX64 hardware test plan](../../releases/7.0.6.MAX64/TEST-PLAN.md).
+
+## Installer scope
 
 These installers cannot change a MAX57 transaction already in progress. Never substitute individual binaries into an interrupted installation. The installed worker verifies the recovery program and its own staged copy.
 

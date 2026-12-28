@@ -31,6 +31,13 @@ def build(stage, revision="T1"):
     for r in rows:
         assert sha((payload/r["path"]).read_bytes()) == r["after"]["sha256"]
         r["before"] = r["after"]
+    if revision == "64":
+        from audio64 import build as build_audio
+        path = card/"System/MicomManager.exe"
+        original = ROOT/"extracted/705md/upgrade/Storage Card/System/MicomManager.exe"
+        image, recipe = build_audio(original.read_bytes(),path.read_bytes())
+        path.write_bytes(image)
+        write(stage/"audio64.json",recipe)
     version = "7.0.6.MAX" + revision
     if revision != "T1":
         dll = card/"System/CmnDll.dll"

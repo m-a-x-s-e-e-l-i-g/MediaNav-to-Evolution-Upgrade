@@ -23,11 +23,11 @@ def prepare(destination, revision):
             text = text.split("def build(out):")[0]
             text = change(text, "493,161,496]", "493,161,496,286,292,865]")
             text = change(text, "SLEEP, API_COUNT", "SLEEP, FINDWINDOW, WINDOWPID, POSTMSG, API_COUNT")
-            if revision == "63":
+            if revision in ("63","64"):
                 text = change(text, "292,865]", "292,865,1582]")
                 text = change(text, "POSTMSG, API_COUNT", "POSTMSG, SETPOWER, API_COUNT")
         elif name == "install_resume57.c":
-            if revision == "63":
+            if revision in ("63","64"):
                 anchor = "static U retry_dboot("
                 text = change(text, anchor, r'''static const W restart_used[]=L"\\Storage Card3\\MAX57-restart.used";
 static U restart_dboot(const W *path);

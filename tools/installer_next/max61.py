@@ -1,4 +1,4 @@
-"""Build and round-trip the MAX61 and MAX63 prereleases using stable MAX57."""
+"""Build and round-trip installer prereleases using stable MAX57."""
 import json
 import sys
 from pathlib import Path
@@ -22,9 +22,12 @@ def package(stage, version=REV):
     before = {r["path"]:r["before"] for r in rows}
     after = {r["path"]:r["after"] for r in rows}
     changed = sorted(k for k in before if before[k] != after[k])
-    assert len(before) == 1922 and set(changed) == {
+    expected = {
         "upgrade/Storage Card/InstallResume.exe", "upgrade/Storage Card/Recovery.exe",
         SYS+"CmnDll.dll", SYS+"UpgradeManager.exe", SYS+"Version_Info.txt"}
+    if version == "7.0.6.MAX64":
+        expected.add(SYS+"MicomManager.exe")
+    assert len(before) == 1922 and set(changed)==expected
     for key in changed:
         path = stage/"payload"/key
         if key.endswith(".txt"):
@@ -55,7 +58,7 @@ def package(stage, version=REV):
 if __name__ == "__main__":
     stage = Path(sys.argv[2])
     revision = sys.argv[3] if len(sys.argv)>3 else "61"
-    assert revision in ("61","63")
+    assert revision in ("61","63","64")
     if sys.argv[1] == "build":
         build(stage, revision)
     elif sys.argv[1] == "package":

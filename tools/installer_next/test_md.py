@@ -81,7 +81,7 @@ def verify(stage):
 
     def final_item(pass_number=0, binary=old, processes=(DBOOT,)):
         state = dict(files)
-        if REV == "MAX63":
+        if REV in ("MAX63","MAX64"):
             # Run the MAX61 fallback tests after the single restart allowance.
             state[USED] = package
         state[db] = binary

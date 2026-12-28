@@ -56,7 +56,7 @@ def boot(stage,w):
     rom = ROOT/"build/max31-dboot-intent-development-03"
     assert rom_one(rom,flag=norm(BOOT) in w.files,intent=norm(CE) in w.files)[0] == [RECOVERY]
     m = Menu(stage,w.files)
-    assert m.run() == 0 and not m.messages and m.launches == [(ENGINE,"-MAX63Resume")]
+    assert m.run() == 0 and not m.messages and m.launches == [(ENGINE,f"-{REV}Resume")]
     h = Restart(stage,w.files,w.dirs)
     h.command = m.launches[0][1]
     h.processes.remove("UpgradeManager.exe")
@@ -67,14 +67,14 @@ def resume(stage,w):
     h = boot(stage,w)
     assert h.run(timeout=600)==0, h.messages
     assert not h.messages and not h.offers and not h.power_calls and not h.terminated
-    assert h.launches == [(UPDATER,"")] and h.files[norm(VERSION)] == b"7.0.6.MAX63"
+    assert h.launches == [(UPDATER,"")] and h.files[norm(VERSION)] == ("7.0.6."+REV).encode()
     assert norm(COMPLETE) in h.files and norm(PENDING) not in h.files and KEEP not in h.files
     assert h.files[norm(DBOOT)] == w.files[norm(STAGE+DBOOT)]
     return h
 
 
 def verify(stage):
-    assert __debug__ and REV == "MAX63"
+    assert __debug__ and REV in ("MAX63","MAX64")
     rows, files, dirs = inputs(stage)
     files.pop(norm(CE))
     for app in (APP, r"\Storage Card\System\MaxVideo.exe"):
@@ -99,7 +99,7 @@ def verify(stage):
         w = Restart(stage,state,dirs)
         if verification:
             w.read_locks = 100
-            w.command = "-MAX63Resume"
+            w.command = f"-{REV}Resume"
             w.processes.remove("UpgradeManager.exe")
         else:
             w.processes.append(DBOOT)
@@ -108,7 +108,7 @@ def verify(stage):
 
     def paused(w,calls=0):
         assert w.run(timeout=120)==1 and w.power_calls==calls, w.messages
-        assert w.launches == [(RECOVERY,"-MAX63NoAuto")] and not w.terminated
+        assert w.launches == [(RECOVERY,f"-{REV}NoAuto")] and not w.terminated
         assert norm(PENDING) in w.files and norm(COMPLETE) not in w.files
         assert w.files[norm(DBOOT)] == old and ("delete",norm(DBOOT)) not in w.events
 
