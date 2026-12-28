@@ -40,7 +40,7 @@ See the [owner reports](docs/compatibility.md#maxmade-owner-reports) for tested 
 
 - A compatible first-generation MediaNav.
 - Your [radio unlock code](Radio_Code.md).
-- A USB stick from 64 MB to 4 GB, formatted as FAT32.
+- A FAT32 USB stick with enough free space for `upgrade.lgu`. Prefer **1–4 GB** if available. Owners have also installed updates using **8 GB and 16 GB** sticks, with mixed results. See [USB stick sizes and owner reports](docs/compatibility.md#usb-sticks-for-installation).
 
 ## Before you start
 
@@ -60,6 +60,8 @@ See the [owner reports](docs/compatibility.md#maxmade-owner-reports) for tested 
 4. **Keep the engine running and the USB stick connected through every restart.** The first 100% screen can be followed by application installation and verification. Temporary Arabic text may appear.
 5. Enter your radio code if prompted.
 6. When the normal interface returns, open **Settings → System → System version**. Confirm that it matches the downloaded release before removing the USB stick.
+
+**Seeing two different versions?** The normal System version identifies the MAXmade release. The detailed panel’s `F/W Ver` identifies the MICOM microcontroller. [How to read the version fields](docs/versions.md).
 
 ## Access Windows CE with DBoot
 
@@ -102,7 +104,7 @@ Enter these codes in the keypad opened by steps 1–2 above. Service test mode i
 | `0362` | No | Toggles test mode On/Off. It does not always enable it. |
 | `3746` | Yes | Directly requests the service-tool window. |
 | `3748` | Yes | Requests power state 2, which leads to a separate service-screen path. |
-| `1111` | No | Opens detailed version information. |
+| `1111` | No | Opens [detailed component versions](docs/versions.md#detailed-version-fields). |
 | `6971` | Yes | Closes the main MediaNav application and starts Windows Explorer on the Windows CE desktop. |
 
 **`3746` and `3748` select different paths; they are not interchangeable entry codes.** The `3740`–`3749` family sends its final digit to Micom as a command selector. The effects of all remaining selectors have not been fully established, so they are not listed as instructions here.
@@ -115,7 +117,7 @@ These meanings come from firmware analysis; behavior on every supported unit has
 
 ### No update dialog
 
-Check that the unit recognizes the FAT32 stick and that `upgrade.lgu` is at its root. Look for an accidental double extension such as `upgrade.lgu.lgu`. The updater may skip a release if the installed version is equal or newer. If the problem persists, report both the installed version and the release you downloaded.
+Check that the unit recognizes the FAT32 stick and that `upgrade.lgu` is at its root. Look for an accidental double extension such as `upgrade.lgu.lgu`. The updater may skip a release if the installed version is equal or newer. If no update has started, try a different [FAT32 stick](docs/compatibility.md#usb-sticks-for-installation). If the problem persists, report both versions and the stick’s capacity.
 
 ### Returning to an older version
 
