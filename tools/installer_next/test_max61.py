@@ -13,7 +13,7 @@ from package_max16 import write
 
 
 def check(stage, case):
-    assert REV in ("MAX61", "MAX63", "MAX64", "MAX65")
+    assert REV=="MAX61" or int(REV[3:])>=63
     if case == "md":
         captured = io.StringIO()
         with contextlib.redirect_stdout(captured):
@@ -39,7 +39,7 @@ def check(stage, case):
             if key.startswith(norm(STAGE)+"\\") or key in map(norm,(NK,ENGINE,RECOVERY,UPDATER)) or (
                 key.startswith(("\\storage card2\\","\\storage card3\\")) and key != norm(CE)):
                 files[key] = data
-        auto = REV in ("MAX63","MAX64","MAX65") and case == "705md"
+        auto = int(REV[3:])>=63 and case == "705md"
         if auto:
             from test_restart import Restart, reboot, resume, USED
             files[USED] = b"stale token from a prior completed transaction"

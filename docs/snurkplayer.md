@@ -10,7 +10,15 @@ Tap the picture for controls and the red X to exit. There is no motion lockout. 
 
 See [screenshots and format support](https://github.com/m-a-x-s-e-e-l-i-g/SnurkPlayer#screenshots). Please report playback issues in [SnurkPlayer](https://github.com/m-a-x-s-e-e-l-i-g/SnurkPlayer/issues) with your file format, codec, resolution, frame rate and symptoms. Report browser and installation problems in MAXmade.
 
-## Preparing a MAX57 build
+## New MAXmade builds
+
+The [current firmware builder](../tools/installer_next/README.md) resolves the latest published **stable** SnurkPlayer release on GitHub once per new build. A change to the SnurkPlayer default branch or a prerelease becomes eligible when it ships in a stable release.
+
+The builder downloads the Windows CE MIPS player and the matching source ZIP. It checks GitHub's SHA-256 digests, the player manifest, supported video extensions and decoder test reports. A clean rebuild from those sources must reproduce the published executable byte for byte. MAXmade installs that executable as `MaxVideo.exe` and links `MaxAudio.dll` with the decoder objects from the same rebuild. The USB audio adapter and file format support remain part of MAXmade.
+
+If GitHub is unavailable, the release is incomplete or a check fails, the build stops. Each delivery records the release in `snurkplayer.lock.json` and both installed hashes in `VERIFICATION.json` under `package.media`. Keep the two original player ZIPs in the build's `snurkplayer` directory for offline reproduction. A published firmware image stays unchanged when SnurkPlayer releases an update.
+
+## Preparing a historical MAX57 build
 
 The Windows maintainer workspace must include the earlier local MAX51 browser input, MAX56 stage, installer build tools, CE fixtures and Python dependencies. Use a fresh workspace for each candidate. The overlay contains source only. The public checkout alone cannot build a firmware image.
 
@@ -25,6 +33,8 @@ Publish the matching source archive and notices alongside any approved firmware 
 ## Reproducing an existing build
 
 Pass -PlayerLock with the snurkplayer.lock.json included in the firmware ZIP. For offline use also provide -PlayerCache pointing to the original pair of SnurkPlayer ZIPs. The same lock can be checked independently.
+
+The lock pins the player release and its source archive. Compare the hashes of the extracted firmware files when checking a rebuild. A newly packaged `upgrade.lgu` can have a different checksum even with identical contents. Use the original release's checksum to verify a downloaded firmware image.
 
     python tools/snurkplayer.py --locked snurkplayer.lock.json --cache ./archives --out ./build/replay
     python tools/test_snurkplayer.py

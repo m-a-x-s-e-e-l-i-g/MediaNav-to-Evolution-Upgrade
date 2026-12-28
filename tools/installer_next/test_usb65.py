@@ -8,6 +8,10 @@ import sys
 from pathlib import Path
 import pefile
 from audio65 import PLAYER, sha
+bundle = Path(sys.argv[1]).resolve().parent/"snurkplayer" if __name__=="__main__" else None
+if bundle and bundle.is_dir():
+    PLAYER = bundle/"source"
+    assert (PLAYER/"tests/test_video.py").is_file()
 sys.path.insert(0,str(PLAYER/"tests"))
 from test_video import VM, G, STOP, STACK, wide, get_ffmpeg_exe
 from unicorn.mips_const import UC_MIPS_REG_PC

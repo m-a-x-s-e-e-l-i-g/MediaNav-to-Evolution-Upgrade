@@ -77,11 +77,11 @@ def verify(stage):
     files[norm(VERSION)] = (md/"Version_Info.txt").read_bytes()
     package = json.loads((stage/"engine/build.json").read_bytes())["package_id"].encode()
     files[norm(PENDING)] = package
-    assert len(rows)-2 == 1920+(REV=="MAX65")
+    assert len(rows)-2 == 1920+(REV=="MAXT1" or int(REV[3:])>=65)
 
     def final_item(pass_number=0, binary=old, processes=(DBOOT,)):
         state = dict(files)
-        if REV in ("MAX63","MAX64","MAX65"):
+        if REV!="MAXT1" and int(REV[3:])>=63:
             # Run the MAX61 fallback tests after the single restart allowance.
             state[USED] = package
         state[db] = binary

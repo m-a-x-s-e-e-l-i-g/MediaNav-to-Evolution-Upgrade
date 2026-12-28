@@ -1,12 +1,14 @@
 """Build and round-trip installer prereleases using stable MAX57."""
 import json
-import sys
+import argparse
 from pathlib import Path
 
 import pefile
 import build_review_update as container
 from build_fixture import build, ROOT, sha, write
 from package_max16 import tree
+from prepare import release_revision, has_media
+import stable_player
 
 REV = "7.0.6.MAX61"
 BASE = ROOT/"build/max57-stable-video-01"
@@ -25,10 +27,14 @@ def package(stage, version=REV):
     expected = {
         "upgrade/Storage Card/InstallResume.exe", "upgrade/Storage Card/Recovery.exe",
         SYS+"CmnDll.dll", SYS+"UpgradeManager.exe", SYS+"Version_Info.txt"}
-    if version in ("7.0.6.MAX64","7.0.6.MAX65"):
+    revision = release_revision(version.removeprefix("7.0.6.MAX"))
+    if int(revision) >= 64:
         expected.add(SYS+"MicomManager.exe")
-    if version == "7.0.6.MAX65":
+    if has_media(revision):
+        media = stable_player.verify_bundle(stage, stage/"payload"/SYS)
         expected.update({SYS+"MgrUSB.exe", SYS+"MaxAudio.dll"})
+        if before[SYS+"MaxVideo.exe"]["sha256"] != media["video_sha256"]:
+            expected.add(SYS+"MaxVideo.exe")
         assert after.keys()-before.keys()=={SYS+"MaxAudio.dll"}
     assert len(before) == 1922 and set(changed)==expected
     for key in changed:
@@ -51,6 +57,9 @@ def package(stage, version=REV):
     container.run_pc_tool(extractor, [lgu,stage/"roundtrip"], stage/"lgu2dir.log")
     tree(stage/"roundtrip", after)
     report = container.verify_package(lgu, after, version)
+    if has_media(revision):
+        report["media"] = stable_player.verify_media(stage, stage/"roundtrip"/SYS)
+        assert report["media"] == media
     assert len(report.pop("members")) == len(after)
     report.update(baseline=baseline, changed_members=changed, retained_members=len(after)-len(changed),
                   physical_tested=False, pc_roundtrip=True)
@@ -59,12 +68,16 @@ def package(stage, version=REV):
 
 
 if __name__ == "__main__":
-    stage = Path(sys.argv[2])
-    revision = sys.argv[3] if len(sys.argv)>3 else "61"
-    assert revision in ("61","63","64","65")
-    if sys.argv[1] == "build":
-        build(stage, revision)
-    elif sys.argv[1] == "package":
-        package(stage, "7.0.6.MAX"+revision)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("build", "package"))
+    parser.add_argument("stage", type=Path)
+    parser.add_argument("revision", type=release_revision)
+    parser.add_argument("--player-lock", type=Path)
+    parser.add_argument("--player-cache", type=Path)
+    args = parser.parse_args()
+    if args.action == "build":
+        build(args.stage, args.revision, locked=args.player_lock, cache=args.player_cache)
+    elif args.player_lock or args.player_cache:
+        parser.error("Player selection is fixed at build time")
     else:
-        raise ValueError("Expected build or package")
+        package(args.stage, "7.0.6.MAX"+args.revision)

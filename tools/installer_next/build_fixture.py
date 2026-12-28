@@ -6,13 +6,14 @@ import sys
 from pathlib import Path
 
 import pefile
-from prepare import prepare
+from prepare import prepare, has_media
+import stable_player
 from build_issue56_repair import ROOT
 from package_max16 import write
 from debug_image import sha
 
 
-def build(stage, revision="T1"):
+def build(stage, revision="T1", *, locked=None, cache=None):
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
     stage = stage.resolve()
@@ -22,6 +23,11 @@ def build(stage, revision="T1"):
     stage.mkdir()
     source = stage/"src"
     prepare(source, revision)
+    if has_media(revision):
+        zig = ROOT/"tools/vendor/zig-windows-x86_64-0.13.0/zig.exe"
+        stable_player.build_media(stage, zig, locked, cache)
+    elif locked or cache:
+        raise ValueError("Legacy installer reproductions use the original MAX57 player")
     sys.path.insert(0, str(source))
     from build_max57 import compile_c, engine, patch_updater
     rows = json.loads((base/"member-plan.json").read_bytes())["members"]
@@ -31,23 +37,21 @@ def build(stage, revision="T1"):
     for r in rows:
         assert sha((payload/r["path"]).read_bytes()) == r["after"]["sha256"]
         r["before"] = r["after"]
-    if revision in ("64","65"):
+    if revision != "T1" and int(revision) >= 64:
         from audio64 import build as build_audio
         path = card/"System/MicomManager.exe"
         original = ROOT/"extracted/705md/upgrade/Storage Card/System/MicomManager.exe"
         image, recipe = build_audio(original.read_bytes(),path.read_bytes())
         path.write_bytes(image)
         write(stage/"audio64.json",recipe)
-    if revision == "65":
-        from audio65 import manager, backend
+    if has_media(revision):
+        from audio65 import manager
         path = card/"System/MgrUSB.exe"
         image, recipe = manager(path.read_bytes())
         path.write_bytes(image)
         write(stage/"audio65.json",recipe)
-        folder = stage/"usb"
-        dll = backend(folder)
-        (folder/"MgrUSB.exe").write_bytes(image)
-        (card/"System/MaxAudio.dll").write_bytes(dll)
+        (stage/"usb/MgrUSB.exe").write_bytes(image)
+        stable_player.install(stage, card/"System")
         rows.append(dict(path="upgrade/Storage Card/System/MaxAudio.dll",before=None))
     version = "7.0.6.MAX" + revision
     if revision != "T1":
@@ -83,7 +87,7 @@ def build(stage, revision="T1"):
     for row in manifest:
         record(row)
     manifest.sort(key=lambda r:r["path"] == "upgrade/Storage Card/System/dboot.exe")
-    assert len(manifest) == 1921+(revision=="65") and manifest[-1]["path"].endswith("/dboot.exe")
+    assert len(manifest) == 1921+has_media(revision) and manifest[-1]["path"].endswith("/dboot.exe")
     raw, _ = engine(stage, manifest)
     (card/"InstallResume.exe").write_bytes(raw)
     record(worker)
@@ -92,4 +96,10 @@ def build(stage, revision="T1"):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", type=Path)
+    parser.add_argument("--player-lock", type=Path)
+    parser.add_argument("--player-cache", type=Path)
+    args = parser.parse_args()
+    build(args.stage, locked=args.player_lock, cache=args.player_cache)

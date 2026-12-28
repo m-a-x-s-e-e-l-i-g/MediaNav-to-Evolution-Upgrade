@@ -1,4 +1,18 @@
-# Installation recovery and audio startup tests
+# MAXmade firmware build and verification
+
+## Current USB audio and video
+
+Run the following command from the repository root in the Windows maintainer workspace. Use the intended two-digit firmware revision and a fresh stage and output directory. The delivery step uses `releases/7.0.6.MAX<revision>/TEST-PLAN.md` when available. Otherwise it fills in the [media test plan](PLAYER-TEST-PLAN.md) with the actual firmware and player versions. The example uses 66 as a local build number.
+
+    ./tools/installer_next/check.ps1 -Workspace <workspace> -Stage media-66-01 -Revision 66 -Output <new-delivery-directory>
+
+The current build needs the MAX57 base, the MAX64 migration fixture, authenticated GitHub CLI access, Ubuntu under WSL with the SnurkPlayer build dependencies, and the workspace Zig 0.13.0 compiler. The original `-Release65` switch remains available. MAX61, MAX63 and MAX64 are historical installer builds with the original MAX57 video-only payload.
+
+Each current build selects [one stable SnurkPlayer release](../../docs/snurkplayer.md#new-maxmade-builds) for video and native USB audio. The builder ignores local SnurkPlayer checkouts and previous decoder objects. Build logs are under `build/<stage>/snurkplayer/decoder-build.log`. Packaging checks the selected binaries in the extracted LGU. Delivery checks the matching sources and license notices and includes both hashes in the verification report.
+
+To reproduce a past media build, pass `-PlayerLock <path-to-snurkplayer.lock.json>`. Add `-PlayerCache <directory>` for offline use with the original `SnurkPlayer-wince-mips.zip` and `SnurkPlayer-source.zip`. Only use these options for a deliberate replay. The cache is never a fallback for failed release lookup. Use the corresponding MAXmade source revision for historical builds.
+
+    python tools/test_snurkplayer.py
 
 ## MAX64 audio and automatic restart
 
