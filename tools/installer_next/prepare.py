@@ -23,11 +23,11 @@ def prepare(destination, revision):
             text = text.split("def build(out):")[0]
             text = change(text, "493,161,496]", "493,161,496,286,292,865]")
             text = change(text, "SLEEP, API_COUNT", "SLEEP, FINDWINDOW, WINDOWPID, POSTMSG, API_COUNT")
-            if revision in ("63","64"):
+            if revision in ("63","64","65"):
                 text = change(text, "292,865]", "292,865,1582]")
                 text = change(text, "POSTMSG, API_COUNT", "POSTMSG, SETPOWER, API_COUNT")
         elif name == "install_resume57.c":
-            if revision in ("63","64"):
+            if revision in ("63","64","65"):
                 anchor = "static U retry_dboot("
                 text = change(text, anchor, r'''static const W restart_used[]=L"\\Storage Card3\\MAX57-restart.used";
 static U restart_dboot(const W *path);
@@ -102,6 +102,8 @@ static U desktop(U staged){''')
         text = text.replace("MAX57", "MAX"+revision).replace("MXV57", "MXV"+revision).replace("mxv57", "mxv"+revision.lower())
         if name == "verify_installer57.py":
             text = text.replace("MAX56", "MAX57")
+            if revision == "65":
+                text = change(text,"1922-member","1923-member")
         if name == "verify_installer57_native.py":
             before = "    # Baseline original settings"
             text = change(text, before, """    prev=directory.parent/'max57-stable-video-01'

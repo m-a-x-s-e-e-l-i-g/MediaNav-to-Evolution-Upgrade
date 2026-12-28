@@ -74,7 +74,7 @@ def resume(stage,w):
 
 
 def verify(stage):
-    assert __debug__ and REV in ("MAX63","MAX64")
+    assert __debug__ and REV in ("MAX63","MAX64","MAX65")
     rows, files, dirs = inputs(stage)
     files.pop(norm(CE))
     for app in (APP, r"\Storage Card\System\MaxVideo.exe"):

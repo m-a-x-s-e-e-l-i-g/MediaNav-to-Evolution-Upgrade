@@ -77,15 +77,15 @@ def verify(stage):
     files[norm(VERSION)] = (md/"Version_Info.txt").read_bytes()
     package = json.loads((stage/"engine/build.json").read_bytes())["package_id"].encode()
     files[norm(PENDING)] = package
-    assert len(rows)-2 == 1920
+    assert len(rows)-2 == 1920+(REV=="MAX65")
 
     def final_item(pass_number=0, binary=old, processes=(DBOOT,)):
         state = dict(files)
-        if REV in ("MAX63","MAX64"):
+        if REV in ("MAX63","MAX64","MAX65"):
             # Run the MAX61 fallback tests after the single restart allowance.
             state[USED] = package
         state[db] = binary
-        j = struct.pack("<5I", 0x59333031, 1, pass_number, 1920, 0) + sha(package)
+        j = struct.pack("<5I", 0x59333031, 1, pass_number, len(rows)-2, 0) + sha(package)
         state[norm(SLOTS[1])] = j + sha(j)
         w = Migration(stage, state, dirs)
         w.processes.extend(processes)

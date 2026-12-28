@@ -31,13 +31,24 @@ def build(stage, revision="T1"):
     for r in rows:
         assert sha((payload/r["path"]).read_bytes()) == r["after"]["sha256"]
         r["before"] = r["after"]
-    if revision == "64":
+    if revision in ("64","65"):
         from audio64 import build as build_audio
         path = card/"System/MicomManager.exe"
         original = ROOT/"extracted/705md/upgrade/Storage Card/System/MicomManager.exe"
         image, recipe = build_audio(original.read_bytes(),path.read_bytes())
         path.write_bytes(image)
         write(stage/"audio64.json",recipe)
+    if revision == "65":
+        from audio65 import manager, backend
+        path = card/"System/MgrUSB.exe"
+        image, recipe = manager(path.read_bytes())
+        path.write_bytes(image)
+        write(stage/"audio65.json",recipe)
+        folder = stage/"usb"
+        dll = backend(folder)
+        (folder/"MgrUSB.exe").write_bytes(image)
+        (card/"System/MaxAudio.dll").write_bytes(dll)
+        rows.append(dict(path="upgrade/Storage Card/System/MaxAudio.dll",before=None))
     version = "7.0.6.MAX" + revision
     if revision != "T1":
         dll = card/"System/CmnDll.dll"
@@ -72,7 +83,7 @@ def build(stage, revision="T1"):
     for row in manifest:
         record(row)
     manifest.sort(key=lambda r:r["path"] == "upgrade/Storage Card/System/dboot.exe")
-    assert len(manifest) == 1921 and manifest[-1]["path"].endswith("/dboot.exe")
+    assert len(manifest) == 1921+(revision=="65") and manifest[-1]["path"].endswith("/dboot.exe")
     raw, _ = engine(stage, manifest)
     (card/"InstallResume.exe").write_bytes(raw)
     record(worker)

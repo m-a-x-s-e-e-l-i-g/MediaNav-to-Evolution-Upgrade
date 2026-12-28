@@ -13,7 +13,7 @@ from package_max16 import write
 
 
 def check(stage, case):
-    assert REV in ("MAX61", "MAX63", "MAX64")
+    assert REV in ("MAX61", "MAX63", "MAX64", "MAX65")
     if case == "md":
         captured = io.StringIO()
         with contextlib.redirect_stdout(captured):
@@ -22,10 +22,11 @@ def check(stage, case):
         assert len(checks) >= 15
     else:
         source = {"705md": ROOT/"extracted/705md/upgrade",
-                  "max57": ROOT/"build/max57-stable-video-01/roundtrip/upgrade"}[case]
+                  "max57": ROOT/"build/max57-stable-video-01/roundtrip/upgrade",
+                  "max64": ROOT/"build/max64-issue10-02/roundtrip/upgrade"}[case]
         files = {norm("\\"+p.relative_to(source).as_posix().replace("/","\\")):p.read_bytes()
                  for p in source.rglob("*") if p.is_file()}
-        assert files[norm(VERSION)] == (b"7.0.5.MD" if case == "705md" else b"7.0.6.MAX57")
+        assert files[norm(VERSION)] == (b"7.0.5.MD" if case == "705md" else b"7.0.6."+case.upper().encode())
         files.pop(norm(r"\firmware.hex"), None)
         prior_count = len(files)
         rows, staged, dirs = inputs(stage)
@@ -38,7 +39,7 @@ def check(stage, case):
             if key.startswith(norm(STAGE)+"\\") or key in map(norm,(NK,ENGINE,RECOVERY,UPDATER)) or (
                 key.startswith(("\\storage card2\\","\\storage card3\\")) and key != norm(CE)):
                 files[key] = data
-        auto = REV in ("MAX63","MAX64") and case == "705md"
+        auto = REV in ("MAX63","MAX64","MAX65") and case == "705md"
         if auto:
             from test_restart import Restart, reboot, resume, USED
             files[USED] = b"stale token from a prior completed transaction"
