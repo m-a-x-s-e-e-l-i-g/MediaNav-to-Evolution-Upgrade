@@ -15,7 +15,7 @@ if ($PlayerCache) { $playerArgs += @('--player-cache', (Resolve-Path -LiteralPat
 if ($version) {
     if (!$Output) { throw 'Provide -Output for release builds' }
     $priorFolder = '-'
-    if ($version -lt 65) {
+    if ($version -lt 65 -or $version -eq 67) {
         if (!$PriorDelivery) { throw 'Legacy builds need -PriorDelivery' }
         $priorFolder = (Resolve-Path -LiteralPath (Join-Path $PriorDelivery 'maxmade-7.0.6.MAX57')).Path
     }
@@ -43,12 +43,13 @@ try {
     $env:PYTHONPATH = "$out/src;$env:PYTHONPATH"
     Invoke-InstallerTest "$out/src/verify_installer57_native.py" --stage $out
     if ($version) {
-        if ($version -ge 65) {
+        if ($version -ge 65 -and $version -ne 67) {
             Invoke-InstallerTest "$PSScriptRoot/test_usb65.py" "$out/usb"
             Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out max64
             if ($version -ge 66) { Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out max65 }
         }
-        if ($version -ge 64) { Invoke-InstallerTest "$PSScriptRoot/test_audio64.py" $out }
+        if ($version -eq 67) { Invoke-InstallerTest "$PSScriptRoot/test_micom67.py" $out }
+        elseif ($version -ge 64) { Invoke-InstallerTest "$PSScriptRoot/test_audio64.py" $out }
         if ($version -ge 63) { Invoke-InstallerTest "$PSScriptRoot/test_restart.py" $out }
         foreach ($case in 'md','705md','max57') {
             Invoke-InstallerTest "$PSScriptRoot/test_max61.py" $out $case

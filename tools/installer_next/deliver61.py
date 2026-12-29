@@ -22,9 +22,10 @@ def deliver(stage, out, prior, revision="61"):
     scenarios = ("md","705md","max57") + (("restart",) if int(revision) >= 63 else ())
     if media:
         scenarios += ("max64",)
-    if int(revision)>=66:
+    if media and int(revision)>=66:
         scenarios += ("max65",)
-    suites = ("worker","native",*scenarios) + (("audio",) if micom else ())
+    manager_test = "micom" if revision=="67" else "audio"
+    suites = ("worker","native",*scenarios) + ((manager_test,) if micom else ())
     if media:
         suites += ("usb",)
     reports = {key:json.loads((stage/f"{key}-verification.json").read_bytes()) for key in (*suites,"package")}
@@ -33,7 +34,7 @@ def deliver(stage, out, prior, revision="61"):
     video_changed = SYS+"MaxVideo.exe" in pkg["changed_members"]
     assert pkg["retained_members"] == 1917 - micom - media - video_changed
     if micom:
-        assert reports["audio"]["micom_sha256"] == sha((stage/"roundtrip"/SYS/"MicomManager.exe").read_bytes())
+        assert reports[manager_test]["micom_sha256"] == sha((stage/"roundtrip"/SYS/"MicomManager.exe").read_bytes())
     assert pkg["header_crc_valid"] and pkg["member_crc_sizes_hashes_valid"] and pkg["pc_roundtrip"]
     assert pkg["independent_cipher_headers"] == 1922 + media
     if media:

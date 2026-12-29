@@ -1,5 +1,13 @@
 # MAXmade firmware build and verification
 
+## MAX67 MICOM TEST
+
+Revision 67 uses the stable MAX57 applications with the MAX63 installer path and the MICOM panel patch. Use a fresh stage and delivery directory with the original MAX57 delivery.
+
+    ./tools/installer_next/check.ps1 -Workspace <workspace> -Stage max67-issue53-01 -Revision 67 -PriorDelivery <max57-stable-delivery> -Output <new-delivery-directory>
+
+The [MAX67 notes](../../releases/7.0.6.MAX67/README.md) document timing, readback and testing limits.
+
 ## Current USB audio and video
 
 Run the following command from the repository root in the Windows maintainer workspace. Use the intended two-digit firmware revision and a fresh stage and output directory. The delivery step uses `releases/7.0.6.MAX<revision>/TEST-PLAN.md` when available. Otherwise it fills in the [media test plan](PLAYER-TEST-PLAN.md) with the actual firmware and player versions. The example uses 66 as a local build number.

@@ -6,7 +6,8 @@ BASE = HERE.parent / "max57"
 
 
 def has_media(revision):
-    return revision == "T1" or int(revision) >= 65
+    # MAX67 isolates the MICOM change on the stable MAX57 application set.
+    return revision == "T1" or (int(revision) >= 65 and revision != "67")
 
 
 def release_revision(value):

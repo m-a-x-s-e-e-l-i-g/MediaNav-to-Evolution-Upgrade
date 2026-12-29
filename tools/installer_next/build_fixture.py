@@ -38,12 +38,15 @@ def build(stage, revision="T1", *, locked=None, cache=None):
         assert sha((payload/r["path"]).read_bytes()) == r["after"]["sha256"]
         r["before"] = r["after"]
     if revision != "T1" and int(revision) >= 64:
-        from audio64 import build as build_audio
+        if revision == "67":
+            from micom67 import build as build_manager
+        else:
+            from audio64 import build as build_manager
         path = card/"System/MicomManager.exe"
         original = ROOT/"extracted/705md/upgrade/Storage Card/System/MicomManager.exe"
-        image, recipe = build_audio(original.read_bytes(),path.read_bytes())
+        image, recipe = build_manager(original.read_bytes(),path.read_bytes())
         path.write_bytes(image)
-        write(stage/"audio64.json",recipe)
+        write(stage/("micom67.json" if revision=="67" else "audio64.json"),recipe)
     if has_media(revision):
         from audio65 import manager
         path = card/"System/MgrUSB.exe"
