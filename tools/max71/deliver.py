@@ -1,4 +1,4 @@
-"""Create the private test ZIP from the verified full image and the MAX57 player notices."""
+"""Create the prerelease ZIP from the verified full image and the MAX57 player notices."""
 import argparse
 import json
 import shutil
@@ -38,7 +38,7 @@ def deliver(stage, out):
     assert sha((stage/'roundtrip'/SYS/'MaxVideo.exe').read_bytes())==lock['player_sha256']
     assert sha((prior.parent/'SnurkPlayer-source.zip').read_bytes())==lock['source_sha256']
     out.mkdir()
-    folder = out/f'maxmade-{REV}-issue116'
+    folder = out/f'maxmade-{REV}'
     folder.mkdir()
     for name in ('LICENSE','musl-COPYRIGHT','Zig-LICENSE','FFmpeg-LICENSE','THIRD-PARTY.txt',
                  'SnurkPlayer-source.txt','snurkplayer.lock.json'):

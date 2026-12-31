@@ -1,4 +1,4 @@
-"""Build a full private MAX71 issue 116 test package from the published MAX68."""
+"""Build a full MAX71 issue 116 test package from the published MAX68."""
 import argparse
 import json
 import shutil

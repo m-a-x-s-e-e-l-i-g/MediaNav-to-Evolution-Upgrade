@@ -1,6 +1,6 @@
 # MAXmade 7.0.6.MAX71 | Windows CE shortcut
 
-Private test build for [issue #116](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/116). This full firmware update is based on MAX68. Desktop switching and installation have only been tested offline. A failed firmware update or changes to system files can leave the unit unusable.
+Experimental prerelease for [issue #116](https://github.com/m-a-x-s-e-e-l-i-g/MediaNav-to-Evolution-Upgrade/issues/116). This full firmware update is based on MAX68. Desktop switching and installation have only been tested offline. A failed firmware update or changes to system files can leave the unit unusable.
 
 ## Before installing
 
